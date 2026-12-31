@@ -6,9 +6,9 @@ import type { INpsVote, INps } from '@rocket.chat/core-typings';
 import { NPSStatus, INpsVoteStatus } from '@rocket.chat/core-typings';
 import { Nps, NpsVote } from '@rocket.chat/models';
 
+import { SystemLogger } from '../../lib/logger/system';
 import { getBannerForAdmins, notifyAdmins } from './notification';
 import { sendNpsResults } from './sendNpsResults';
-import { SystemLogger } from '../../lib/logger/system';
 
 export class NPSService extends ServiceClassInternal implements INPSService {
 	protected name = 'nps';
@@ -41,7 +41,7 @@ export class NPSService extends ServiceClassInternal implements INPSService {
 			});
 		} catch (err) {
 			SystemLogger.error({ msg: 'Error creating NPS', err });
-			throw new Error('Error creating NPS');
+			throw new Error('Error creating NPS', { cause: err });
 		}
 
 		return true;

@@ -3,23 +3,14 @@ import type { ISetting as AppsSetting } from '@rocket.chat/apps-engine/definitio
 import type { IServiceClass } from '@rocket.chat/core-services';
 import { EnterpriseSettings, StatusVisibility } from '@rocket.chat/core-services';
 import { isSettingColor, isSettingEnterprise, UserStatus } from '@rocket.chat/core-typings';
-import type {
-	IUser,
-	IRoom,
-	IRole,
-	VideoConference,
-	ISetting,
-	IOmnichannelRoom,
-	PresenceStatusCode,
-	SettingValue,
-} from '@rocket.chat/core-typings';
+import type { IUser, IRoom, IRole, VideoConference, ISetting, PresenceStatusCode, SettingValue } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import type { ServerMediaSignal } from '@rocket.chat/media-signaling';
 import { parse } from '@rocket.chat/message-parser';
 
+import type { NotificationsModule } from './notifications.module';
 import { statusVisibilityGate } from './StatusVisibilityGate';
 import { refreshVisibility } from './StreamPresence';
-import type { NotificationsModule } from './notifications.module';
 
 /** Synchronous view of setting values; `undefined` when the host has no value cached. */
 export type SettingsReader = {
@@ -94,7 +85,7 @@ export class ListenersModule {
 					username: 'rocket.cat',
 				},
 				private: true,
-				_id: message._id || String(Date.now()),
+				_id: message._id || crypto.randomUUID(),
 				rid,
 				ts: new Date(),
 				_updatedAt: new Date(),
@@ -166,7 +157,7 @@ export class ListenersModule {
 
 		service.onEvent('room.video-conference', ({ rid, callId }) => {
 			/* deprecated */
-			(notifications.notifyRoomInThisInstance as any)(rid, callId);
+			notifications.streamRoom._emit(`${rid}/${callId}`, [], undefined, false);
 
 			notifications.notifyRoomInThisInstance(rid, 'videoconf', callId);
 		});
@@ -195,6 +186,10 @@ export class ListenersModule {
 
 		service.onEvent('video-conference.updated', ({ callId }) => {
 			notifications.notifyVideoConferenceUpdatedInThisInstance(callId);
+		});
+
+		service.onEvent('video-conference.reaction', ({ callId, ...reaction }) => {
+			notifications.notifyVideoConferenceReactionInThisInstance(callId, reaction);
 		});
 
 		service.onEvent('presence.status', ({ user }) => {
@@ -273,18 +268,21 @@ export class ListenersModule {
 		});
 
 		service.onEvent('watch.subscriptions', ({ clientAction, subscription }) => {
-			if (!subscription.u?._id) {
+			const userId = subscription.u?._id;
+			if (!userId) {
 				return;
 			}
 
-			// emit a removed event on msg stream to remove the user's stream-room-messages subscription when the user is removed from room
 			if (clientAction === 'removed') {
-				notifications.streamRoomMessage.__emit(subscription.u._id, clientAction, subscription);
+				// emit a removed event on msg stream to remove the user's stream-room-messages subscription when the user is removed from room
+				notifications.streamRoomMessage.__emit(userId, clientAction, subscription);
+				notifications.streamUser.__emit(userId, clientAction, subscription);
+				notifications.notifyUserInThisInstance(userId, 'subscriptions-changed', clientAction, subscription);
+				return;
 			}
 
-			notifications.streamUser.__emit(subscription.u._id, clientAction, subscription);
-
-			notifications.notifyUserInThisInstance(subscription.u._id, 'subscriptions-changed', clientAction, subscription as any);
+			notifications.streamUser.__emit(userId, clientAction, subscription);
+			notifications.notifyUserInThisInstance(userId, 'subscriptions-changed', clientAction, subscription);
 		});
 
 		service.onEvent('watch.roles', ({ clientAction, role }): void => {
@@ -303,7 +301,7 @@ export class ListenersModule {
 				}
 
 				const queueMetadataKeys = ['lockedAt', 'locked', '_updatedAt'];
-				return Object.keys(diff).length === queueMetadataKeys.length && queueMetadataKeys.every((key) => diff.hasOwnProperty(key));
+				return Object.keys(diff).length === queueMetadataKeys.length && queueMetadataKeys.every((key) => Object.hasOwn(diff, key));
 			};
 
 			// Always notify the specific inquiry channel
@@ -381,7 +379,7 @@ export class ListenersModule {
 			// this emit will cause the user to receive a 'rooms-changed' event
 			notifications.streamUser.__emit(room._id, clientAction, room);
 
-			notifications.streamRoomData.emitWithoutBroadcast(room._id, room as IOmnichannelRoom);
+			notifications.streamRoomData.emitWithoutBroadcast(room._id, room);
 		});
 
 		service.onEvent('watch.users', (event): void => {

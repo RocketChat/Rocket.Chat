@@ -1,8 +1,9 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
 		"rootDir": "./src",
-		"target": "es2024",
 		"lib": ["WebWorker"],
 		"outDir": "./dist",
 		"erasableSyntaxOnly": false,

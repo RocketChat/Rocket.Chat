@@ -9,9 +9,9 @@ import { useRoute, useRouteParameter, useRoomToolbox } from '@rocket.chat/ui-con
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useRoom } from '../../../../room/contexts/RoomContext';
 import ChatInfo from './ChatInfo';
 import RoomEdit from './RoomEdit';
-import { useRoom } from '../../../../room/contexts/RoomContext';
 
 const PATH = 'live';
 

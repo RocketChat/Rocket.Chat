@@ -8,23 +8,23 @@ import {
 	Page,
 	PageHeader,
 	PageContent,
+	useIsEnterprise,
 } from '@rocket.chat/ui-client';
 import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactElement } from 'react';
 import { memo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SettingsTab from './SettingsTab';
-import StatusAndPresenceTabs from './StatusAndPresenceTabs';
-import type { StatusAndPresenceTab } from './StatusAndPresenceTabs';
-import UserPresenceEditorFormWithData from './UserPresenceEditorFormWithData';
-import UserPresenceTab from './UserPresenceTab';
-import type { ManagedPresenceUser } from './useManagedPresenceUsers';
-import { useIsEnterprise } from '../../../hooks/useIsEnterprise';
 import CustomUserActiveConnections from '../customUserStatus/CustomUserActiveConnections';
 import CustomUserStatusFormWithData from '../customUserStatus/CustomUserStatusFormWithData';
 import CustomUserStatusService from '../customUserStatus/CustomUserStatusService';
 import CustomUserStatusTable from '../customUserStatus/CustomUserStatusTable';
+import SettingsTab from './SettingsTab';
+import StatusAndPresenceTabs from './StatusAndPresenceTabs';
+import type { StatusAndPresenceTab } from './StatusAndPresenceTabs';
+import type { ManagedPresenceUser } from './useManagedPresenceUsers';
+import UserPresenceEditorFormWithData from './UserPresenceEditorFormWithData';
+import UserPresenceTab from './UserPresenceTab';
 
 export type StatusAndPresencePageProps = {
 	tab: StatusAndPresenceTab;

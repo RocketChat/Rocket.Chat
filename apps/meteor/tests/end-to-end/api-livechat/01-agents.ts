@@ -530,6 +530,259 @@ describe('LIVECHAT - Agents', () => {
 		});
 	});
 
+	describe('POST livechat/agents.saveInfo', () => {
+		let saveInfoAgent: IUser;
+
+		const saveInfo = (body: Record<string, unknown>) => request.post(api('livechat/agents.saveInfo')).set(credentials).send(body);
+
+		const getAgentLivechatData = async (agentId: string) => {
+			const res = await request
+				.get(api(`livechat/users/agent/${agentId}`))
+				.set(credentials)
+				.expect(200);
+			expect(res.body.user, `no agent returned for ${agentId}`).to.be.an('object');
+			return res.body.user.livechat;
+		};
+
+		const getAgentDepartmentIds = async (agentId: string) => {
+			const res = await request
+				.get(api(`livechat/agents/${agentId}/departments`))
+				.set(credentials)
+				.expect(200);
+			return (res.body.departments as ILivechatDepartment[]).map(({ departmentId }) => departmentId);
+		};
+
+		before(async () => {
+			saveInfoAgent = await createUser();
+			await createAgent(saveInfoAgent.username);
+		});
+
+		after(async () => {
+			await deleteUser(saveInfoAgent);
+		});
+
+		describe('when the request is refused', () => {
+			let user: IUser;
+			let userCredentials: Credentials;
+
+			before(async () => {
+				user = await createUser();
+				userCredentials = await login(user.username, password);
+			});
+
+			after(async () => {
+				await deleteUser(user);
+			});
+
+			it('should return 401 without credentials and leave the agent livechat data unchanged', async () => {
+				await saveInfo({ agentId: saveInfoAgent._id, agentData: { maxNumberSimultaneousChat: 1 }, agentDepartments: [] }).expect(200);
+
+				await request
+					.post(api('livechat/agents.saveInfo'))
+					.send({ agentId: saveInfoAgent._id, agentData: { maxNumberSimultaneousChat: 9 }, agentDepartments: [] })
+					.expect('Content-Type', 'application/json')
+					.expect(401)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('error', 'You must be logged in to do this.');
+					});
+
+				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 1 });
+			});
+
+			it('should return 403 without manage-livechat-agents and leave the agent livechat data unchanged', async () => {
+				await saveInfo({ agentId: saveInfoAgent._id, agentData: { maxNumberSimultaneousChat: 1 }, agentDepartments: [] }).expect(200);
+
+				await request
+					.post(api('livechat/agents.saveInfo'))
+					.set(userCredentials)
+					.send({ agentId: saveInfoAgent._id, agentData: { maxNumberSimultaneousChat: 9 }, agentDepartments: [] })
+					.expect('Content-Type', 'application/json')
+					.expect(403)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('errorType', 'error-forbidden');
+					});
+
+				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 1 });
+			});
+		});
+
+		describe('with a user who is not an agent', () => {
+			let user: IUser;
+
+			before(async () => {
+				user = await createUser();
+			});
+
+			after(async () => {
+				await deleteUser(user);
+			});
+
+			it('should return error-user-is-not-agent and not save the livechat data', async () => {
+				await saveInfo({ agentId: user._id, agentData: { maxNumberSimultaneousChat: 2 }, agentDepartments: [] })
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('error', 'error-user-is-not-agent');
+					});
+
+				// The user must be an agent for their livechat data to be read back.
+				await createAgent(user.username);
+				expect(await getAgentLivechatData(user._id)).to.be.undefined;
+			});
+		});
+
+		describe('agentData', () => {
+			it('should save agentData as the agent livechat data', async () => {
+				await saveInfo({
+					agentId: saveInfoAgent._id,
+					agentData: { maxNumberSimultaneousChat: 3, mobileFormat: '+1' },
+					agentDepartments: [],
+				}).expect(200);
+
+				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 3, mobileFormat: '+1' });
+			});
+
+			it('should replace the previous livechat data instead of merging it', async () => {
+				await saveInfo({
+					agentId: saveInfoAgent._id,
+					agentData: { maxNumberSimultaneousChat: 3, mobileFormat: '+1' },
+					agentDepartments: [],
+				}).expect(200);
+
+				await saveInfo({ agentId: saveInfoAgent._id, agentData: { maxNumberSimultaneousChat: 4 }, agentDepartments: [] }).expect(200);
+
+				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 4 });
+			});
+
+			it('should drop null values from agentData', async () => {
+				await saveInfo({
+					agentId: saveInfoAgent._id,
+					agentData: { maxNumberSimultaneousChat: 5, mobileFormat: null },
+					agentDepartments: [],
+				}).expect(200);
+
+				expect(await getAgentLivechatData(saveInfoAgent._id)).to.deep.equal({ maxNumberSimultaneousChat: 5 });
+			});
+		});
+
+		// These tests need two departments, and CE allows only one per workspace.
+		(IS_EE ? describe : describe.skip)('agentDepartments', () => {
+			let department: ILivechatDepartment;
+			let otherDepartment: ILivechatDepartment;
+
+			const setAgentDepartments = async (agentDepartments: string[]) => {
+				await saveInfo({ agentId: saveInfoAgent._id, agentData: {}, agentDepartments }).expect(200);
+			};
+
+			before(async () => {
+				department = await createDepartment({ name: Random.id(), email: `${Random.id()}@example.com` });
+				otherDepartment = await createDepartment({ name: Random.id(), email: `${Random.id()}@example.com` });
+			});
+
+			after(async () => {
+				await deleteDepartment(department._id);
+				await deleteDepartment(otherDepartment._id);
+			});
+
+			it('should add the agent to a department in the list with count and order 0', async () => {
+				await setAgentDepartments([]);
+
+				await setAgentDepartments([department._id]);
+
+				const res = await request
+					.get(api(`livechat/agents/${saveInfoAgent._id}/departments`))
+					.set(credentials)
+					.expect(200);
+				expect(res.body.departments).to.have.lengthOf(1);
+				expect(res.body.departments[0]).to.include({ departmentId: department._id, count: 0, order: 0 });
+			});
+
+			it('should remove the departments missing from the list and add the new ones', async () => {
+				await setAgentDepartments([department._id]);
+				expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.deep.equal([department._id]);
+
+				await setAgentDepartments([otherDepartment._id]);
+
+				expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.deep.equal([otherDepartment._id]);
+			});
+
+			it('should remove the agent from every department when the list is empty', async () => {
+				await setAgentDepartments([department._id, otherDepartment._id]);
+				expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.have.members([department._id, otherDepartment._id]);
+
+				await setAgentDepartments([]);
+
+				expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.be.empty;
+			});
+
+			it('should ignore department ids that do not exist', async () => {
+				await setAgentDepartments([]);
+
+				await setAgentDepartments([department._id, 'unknown-department-id']);
+
+				expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.deep.equal([department._id]);
+			});
+
+			describe('when the request is refused', () => {
+				let user: IUser;
+				let userCredentials: Credentials;
+
+				before(async () => {
+					user = await createUser();
+					userCredentials = await login(user.username, password);
+				});
+
+				after(async () => {
+					await deleteUser(user);
+				});
+
+				it('should leave the agent departments unchanged without credentials', async () => {
+					await setAgentDepartments([department._id]);
+
+					await request
+						.post(api('livechat/agents.saveInfo'))
+						.send({ agentId: saveInfoAgent._id, agentData: {}, agentDepartments: [otherDepartment._id] })
+						.expect(401);
+
+					expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.deep.equal([department._id]);
+				});
+
+				it('should leave the agent departments unchanged without manage-livechat-agents', async () => {
+					await setAgentDepartments([department._id]);
+
+					await request
+						.post(api('livechat/agents.saveInfo'))
+						.set(userCredentials)
+						.send({ agentId: saveInfoAgent._id, agentData: {}, agentDepartments: [otherDepartment._id] })
+						.expect(403);
+
+					expect(await getAgentDepartmentIds(saveInfoAgent._id)).to.deep.equal([department._id]);
+				});
+			});
+
+			describe('with a user who is not an agent', () => {
+				let user: IUser;
+
+				before(async () => {
+					user = await createUser();
+				});
+
+				after(async () => {
+					await deleteUser(user);
+				});
+
+				it('should not add the user to the department', async () => {
+					await saveInfo({ agentId: user._id, agentData: {}, agentDepartments: [department._id] }).expect(400);
+
+					expect(await getAgentDepartmentIds(user._id)).to.be.empty;
+				});
+			});
+		});
+	});
+
 	describe('livechat/agent.info/:rid/:token', () => {
 		let room: IOmnichannelRoom;
 		let visitor: ILivechatVisitor;

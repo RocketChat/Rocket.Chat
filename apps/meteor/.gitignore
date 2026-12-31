@@ -2,10 +2,9 @@
 **/build/*
 **/node_modules/*
 **/tmp/*
-**/.meteor/.id
-**/.meteor/dev_bundle
-**/.meteor/local*
-**/.meteor/meteorite
+/.local
+# Meteor's build output, left behind in checkouts that ran it
+/.meteor
 /private/certs/*
 *.bak
 *.iml
@@ -41,7 +40,6 @@
 .loadpath
 .map
 .metadata
-packages/rocketchat-livechat/assets/rocketchat-livechat.min.js
 .mule
 .pmd
 .project
@@ -58,7 +56,6 @@ example.css
 jrat.output
 jrat.xml
 local.properties
-meteor-vulcanize
 nb-configuration.xml
 nbactions.xml
 nbproject
@@ -71,8 +68,7 @@ thumbs.db
 tramp
 ecosystem.json
 settings.json
-/public/livechat
-packages/rocketchat-i18n/i18n/livechat.*
+/_public/livechat
 tests/end-to-end/temporary_staged_test
 .screenshots
 /private/livechat
@@ -87,3 +83,9 @@ dist
 *-session.json
 matrix-federation-config/*
 tsconfig.typecheck.tsbuildinfo
+
+# The web client the server serves, built by `yarn build:client`
+/private/vite-manifest.json
+
+# Tamagui compiler output: the zero-runtime stylesheet and its graph receipts
+/vite/.tamagui

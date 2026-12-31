@@ -1,13 +1,13 @@
-import type { ILivechatAgent, ISocketConnection } from '@rocket.chat/core-typings';
+import type { ILivechatAgent } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
-import { LivechatAgentActivity, Sessions, Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
-import moment from 'moment';
+import { LivechatAgentActivity, Users } from '@rocket.chat/models';
+import { differenceInSeconds, endOfDay, format, startOfDay } from 'date-fns';
 
 import { callbacks } from '../../callbacks';
 
 const formatDate = (dateTime = new Date()): { date: number } => ({
-	date: parseInt(moment(dateTime).format('YYYYMMDD')),
+	date: parseInt(format(dateTime, 'yyyyMMdd')),
 });
 
 export class LivechatAgentActivityMonitor {
@@ -49,8 +49,6 @@ export class LivechatAgentActivityMonitor {
 		}
 		await this._startMonitoring();
 
-		// TODO use service event socket.connected instead
-		Meteor.onConnection((connection: unknown) => this._handleMeteorConnection(connection as ISocketConnection));
 		callbacks.add('livechat.agentStatusChanged', this._handleAgentStatusChanged);
 		callbacks.add('livechat.setUserStatusLivechat', (...args) => {
 			return this._handleUserStatusLivechatChanged(...args);
@@ -65,13 +63,13 @@ export class LivechatAgentActivityMonitor {
 	async _updateActiveSessions(): Promise<void> {
 		const openLivechatAgentSessions = LivechatAgentActivity.findOpenSessions();
 
-		const today = moment(new Date());
-		const startedAt = new Date(today.year(), today.month(), today.date());
+		const startedAt = startOfDay(new Date());
 		for await (const session of openLivechatAgentSessions) {
-			const startDate = moment(session.lastStartedAt);
-			const stoppedAt = new Date(startDate.year(), startDate.month(), startDate.date(), 23, 59, 59);
-			const data = { ...formatDate(startDate.toDate()), agentId: session.agentId };
-			const availableTime = moment(stoppedAt).diff(moment(new Date(session.lastStartedAt)), 'seconds');
+			const startDate = new Date(session.lastStartedAt);
+			const stoppedAt = endOfDay(startDate);
+			stoppedAt.setMilliseconds(0);
+			const data = { ...formatDate(startDate), agentId: session.agentId };
+			const availableTime = differenceInSeconds(stoppedAt, startDate);
 
 			await Promise.all([
 				LivechatAgentActivity.updateLastStoppedAt({ ...data, availableTime, lastStoppedAt: stoppedAt }),
@@ -81,35 +79,13 @@ export class LivechatAgentActivityMonitor {
 		}
 	}
 
-	async _handleMeteorConnection(connection: ISocketConnection): Promise<void> {
-		if (!this.isRunning()) {
-			return;
-		}
-
-		const session = await Sessions.findOneBySessionId(connection.id);
-		if (!session) {
-			return;
-		}
-		const user = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat' | 'status'>>(session.userId, {
-			projection: { _id: 1, status: 1, statusLivechat: 1 },
-		});
-		if (user && user.status !== 'offline' && user.statusLivechat === 'available') {
-			await this._createOrUpdateSession(user._id);
-		}
-		connection.onClose(() => {
-			if (session) {
-				void this._updateSessionWhenAgentStop(session.userId);
-			}
-		});
-	}
-
 	async _handleAgentStatusChanged({ userId, status }: { userId: string; status: string }) {
 		if (!this.isRunning()) {
 			return;
 		}
 
 		const user = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat'>>(userId, { projection: { statusLivechat: 1 } });
-		if (!user || user.statusLivechat !== 'available') {
+		if (user?.statusLivechat !== ILivechatAgentStatus.AVAILABLE) {
 			return;
 		}
 
@@ -126,7 +102,7 @@ export class LivechatAgentActivityMonitor {
 		}
 
 		const user = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'status'>>(userId, { projection: { status: 1 } });
-		if (user && user.status === 'offline') {
+		if (user?.status === UserStatus.OFFLINE) {
 			return;
 		}
 
@@ -152,7 +128,7 @@ export class LivechatAgentActivityMonitor {
 		}
 
 		const stoppedAt = new Date();
-		const availableTime = moment(stoppedAt).diff(moment(new Date(livechatSession.lastStartedAt)), 'seconds');
+		const availableTime = differenceInSeconds(stoppedAt, new Date(livechatSession.lastStartedAt));
 
 		await Promise.all([
 			LivechatAgentActivity.updateLastStoppedAt({ agentId, date, availableTime, lastStoppedAt: stoppedAt }),

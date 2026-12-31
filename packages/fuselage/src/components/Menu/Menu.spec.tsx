@@ -1,15 +1,17 @@
-import { composeStories } from '@storybook/react-webpack5';
-import { screen, waitFor } from '@testing-library/react';
+import nameToCharacterMapping from '@rocket.chat/icons';
+import { composeStories } from '@storybook/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import * as stories from './Menu.stories';
 import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import { render } from '../../testing';
+import * as stories from './Menu.stories';
 
 withResizeObserverMock();
 
-const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithItemParts, WithItemAliases } = composeStories(stories);
+const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithRadioSubmenu, WithItemParts, WithItemAliases } =
+	composeStories(stories);
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -45,7 +47,7 @@ describe('[Menu Component]', () => {
 			expect(menuitem).toBeInTheDocument();
 
 			await waitFor(() => {
-				expect(menuitem.querySelector('i')).toBeInTheDocument();
+				expect(within(menuitem).getByText(nameToCharacterMapping.user, { selector: 'i' })).toBeInTheDocument();
 			});
 		});
 
@@ -128,12 +130,14 @@ describe('[Menu Component]', () => {
 			const notifications = await screen.findByRole('menuitem', {
 				name: 'Notifications',
 			});
+			// oxlint-disable-next-line testing-library/no-node-access -- asserts the order of slot wrappers that have no role, label or text of their own
 			const slots = Array.from(notifications.children).map((child) => child.className);
 			expect(slots).toEqual([
 				expect.stringContaining('rcx-item__icon'),
 				expect.stringContaining('rcx-item__content'),
 				expect.stringContaining('rcx-item__actions'),
 			]);
+			// oxlint-disable-next-line testing-library/no-node-access -- the empty `MenuItemColumn` has no role, label or text
 			expect(screen.getByRole('menuitem', { name: 'Logout' }).firstElementChild).toHaveClass('rcx-item__media', 'rcx-option__column');
 		});
 
@@ -201,10 +205,44 @@ describe('[Menu Component]', () => {
 			expect(triggers).toHaveLength(1);
 			const [trigger] = triggers;
 			expect(trigger).toHaveTextContent('Move to');
-			expect(trigger.querySelector('i')).toBeInTheDocument();
+			expect(within(trigger).getByText(nameToCharacterMapping.folder, { selector: 'i' })).toBeInTheDocument();
 
 			// ...while the remaining children are NOT rendered as items of the parent menu
 			expect(screen.queryByRole('menuitem', { name: 'Inbox' })).not.toBeInTheDocument();
+		});
+
+		it('should render the items of a single-selection submenu as radio items checked from selectedKeys', async () => {
+			const onAction = jest.fn();
+			render(<WithRadioSubmenu {...WithRadioSubmenu.args} onAction={onAction} />);
+
+			await userEvent.click(screen.getByRole('button'));
+			await userEvent.click(await screen.findByRole('menuitem', { name: 'Sort by' }));
+
+			const submenu = (await screen.findAllByRole('menu'))[1];
+			expect(submenu).toBeInTheDocument();
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute('aria-checked', 'true');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Activity' })).toHaveAttribute('aria-checked', 'false');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Size' })).toHaveAttribute('aria-checked', 'false');
+			// the parent menu's items keep their own role
+			expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Activity' }));
+			expect(onAction).toHaveBeenCalledWith('activity');
+		});
+
+		it('should disable the submenu items named by the trigger disabledKeys', async () => {
+			const onAction = jest.fn();
+			render(<WithRadioSubmenu {...WithRadioSubmenu.args} onAction={onAction} />);
+
+			await userEvent.click(screen.getByRole('button'));
+			await userEvent.click(await screen.findByRole('menuitem', { name: 'Sort by' }));
+
+			const size = await screen.findByRole('menuitemradio', { name: 'Size' });
+			expect(size).toHaveAttribute('aria-disabled', 'true');
+			expect(screen.getByRole('menuitemradio', { name: 'Activity' })).not.toHaveAttribute('aria-disabled');
+
+			await userEvent.click(size);
+			expect(onAction).not.toHaveBeenCalled();
 		});
 
 		it('should close nested submenus one level at a time when navigating back, keeping the root open', async () => {
@@ -212,7 +250,7 @@ describe('[Menu Component]', () => {
 			render(<WithRichSubmenuTrigger {...WithRichSubmenuTrigger.args} />);
 
 			await user.click(screen.getByRole('button'));
-			await screen.findAllByRole('menuitem');
+			expect(await screen.findByRole('menuitem', { name: 'New' })).toBeInTheDocument();
 
 			// open the first level submenu ("Move to") then the nested one ("Teams")
 			await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
@@ -237,7 +275,7 @@ describe('[Menu Component]', () => {
 			render(<WithRichSubmenuTrigger {...WithRichSubmenuTrigger.args} />);
 
 			await user.click(screen.getByRole('button'));
-			await screen.findAllByRole('menuitem');
+			expect(await screen.findByRole('menuitem', { name: 'New' })).toBeInTheDocument();
 
 			// open the first level submenu ("Move to") then the nested one ("Teams")
 			await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
@@ -266,11 +304,9 @@ describe('[Menu Component]', () => {
 			render(<WithRichSubmenuTrigger {...WithRichSubmenuTrigger.args} />);
 
 			await user.click(screen.getByRole('button'));
-			await screen.findAllByRole('menuitem');
 
 			// open the submenu by hovering its trigger — focus stays on the trigger
-			const trigger = (await screen.findAllByRole('menuitem')).find((item) => item.getAttribute('aria-haspopup') === 'menu');
-			await user.hover(trigger!);
+			await user.hover(await screen.findByRole('menuitem', { name: 'Move to…' }));
 			expect(await screen.findByText('Inbox')).toBeInTheDocument();
 
 			// Escape closes only the submenu — the root menu stays open
@@ -294,7 +330,7 @@ describe('[Menu Component]', () => {
 			);
 
 			await user.click(screen.getByRole('button'));
-			await screen.findAllByRole('menuitem');
+			expect(await screen.findByRole('menuitem', { name: 'New' })).toBeInTheDocument();
 
 			// open a submenu so it becomes the topmost overlay
 			await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');

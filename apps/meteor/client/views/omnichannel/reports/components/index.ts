@@ -3,5 +3,5 @@ export * from './BarChart';
 export * from './PieChart';
 export * from './ReportCard';
 export * from './ReportCardErrorState';
-export * from './ReportCardLoadingState';
+export * from '../layout/ReportCardLoadingState';
 export * from './ReportCardEmptyState';

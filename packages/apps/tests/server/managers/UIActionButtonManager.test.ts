@@ -6,11 +6,11 @@ import type { IUIActionButtonDescriptor } from '@rocket.chat/apps-engine/definit
 import { UIActionButtonContext } from '@rocket.chat/apps-engine/definition/ui';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { AppActivationBridge, AppBridges } from '../../../src/server/bridges';
 import { AppPermissionManager } from '../../../src/server/managers/AppPermissionManager';
 import { UIActionButtonManager } from '../../../src/server/managers/UIActionButtonManager';
 import { AppPermissions } from '../../../src/server/permissions/AppPermissions';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { TestsAppBridges } from '../../test-data/bridges/appBridges';
 
 describe('UIActionButtonManager', () => {

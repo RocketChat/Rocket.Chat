@@ -1,13 +1,13 @@
 import type { InquiryWithAgentInfo, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatVisitors } from '@rocket.chat/models';
 
-import { RoutingManager } from '../../../../server/lib/omnichannel/RoutingManager';
 import { afterTakeInquiry } from '../../../../server/lib/omnichannel/hooks';
+import { RoutingManager } from '../../../../server/lib/omnichannel/RoutingManager';
 import { settings } from '../../../../server/settings';
 import { AutoTransferChatScheduler } from '../../lib/omnichannel/AutoTransferChatScheduler';
 import { debouncedDispatchWaitingQueueStatus } from '../../lib/omnichannel/Helper';
-import { OmnichannelQueueInactivityMonitor } from '../../lib/omnichannel/QueueInactivityMonitor';
 import { cbLogger } from '../../lib/omnichannel/logger';
+import { OmnichannelQueueInactivityMonitor } from '../../lib/omnichannel/QueueInactivityMonitor';
 
 afterTakeInquiry.patch(
 	async (

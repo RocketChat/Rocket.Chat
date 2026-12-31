@@ -1,8 +1,8 @@
-import type { IncomingPayload } from './IncomingPayload';
-import type { RemoveListener } from './RemoveListener';
 import type { ConnectedPayload, FailedPayload } from './connectionPayloads';
+import type { IncomingPayload } from './IncomingPayload';
 import type { MethodPayload, ResultPayload, UpdatedPayload } from './methodsPayloads';
 import type { NosubPayload, PublicationPayloads, ServerPublicationPayloads } from './publicationPayloads';
+import type { RemoveListener } from './RemoveListener';
 
 export interface DDPDispatchOptions {
 	wait?: boolean;

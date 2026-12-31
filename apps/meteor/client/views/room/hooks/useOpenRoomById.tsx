@@ -4,18 +4,18 @@ import { useEndpoint, usePermission, useUser } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { useOpenRoomMutation } from './useOpenRoomMutation';
 import { roomFields } from '../../../../lib/publishFields';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
-import { RoomManager } from '../../../lib/RoomManager';
 import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
+import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import { RoomManager } from '../../../lib/RoomManager';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapRoomFromApi } from '../../../lib/utils/mapRoomFromApi';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useOpenRoomMutation } from './useOpenRoomMutation';
 
 /**
  * Whether this room's type is looked up by id rather than by name.

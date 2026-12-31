@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Option, OptionDescription } from '../Option';
 import PaginatedSelectFiltered from './PaginatedSelectFiltered';
@@ -12,8 +12,14 @@ export default {
 			value: i,
 			label: `Item #${i}`,
 		})),
-		style: { width: '250px' },
 	},
+	decorators: [
+		(Story) => (
+			<div style={{ display: 'flex', width: '250px' }}>
+				<Story />
+			</div>
+		),
+	],
 	parameters: {
 		actions: { argTypesRegex: '^on.*' },
 		layout: 'centered',

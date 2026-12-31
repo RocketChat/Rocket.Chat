@@ -1,16 +1,18 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type {
 	FileAttachmentProps,
 	ImageAttachmentProps,
 	AudioAttachmentProps,
 	VideoAttachmentProps,
+	IMessage,
 	IUpload,
 } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { Match, check } from 'meteor/check';
+import { ajv } from '@rocket.chat/rest-typings';
 
-import { sendMessageLivechat } from './sendMessageLivechat';
 import { FileUpload } from '../../lib/media/file-upload';
+import { sendMessageLivechat } from './sendMessageLivechat';
 
 interface ISendFileLivechatMessage {
 	roomId: string;
@@ -19,7 +21,24 @@ interface ISendFileLivechatMessage {
 	msgData?: { avatar?: string; emoji?: string; alias?: string; groupable?: boolean; msg?: string };
 }
 
-export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgData = {} }: ISendFileLivechatMessage): Promise<boolean> => {
+const isLivechatFileMessageData = ajv.compile<ISendFileLivechatMessage['msgData']>({
+	type: 'object',
+	properties: {
+		avatar: { type: 'string' },
+		emoji: { type: 'string' },
+		alias: { type: 'string' },
+		groupable: { type: 'boolean' },
+		msg: { type: 'string' },
+	},
+	additionalProperties: false,
+});
+
+export const sendFileLivechatMessage = async ({
+	roomId,
+	visitorToken,
+	file,
+	msgData = {},
+}: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
 	const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
 
 	if (!visitor) {
@@ -32,13 +51,11 @@ export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgD
 		return false;
 	}
 
-	check(msgData, {
-		avatar: Match.Optional(String),
-		emoji: Match.Optional(String),
-		alias: Match.Optional(String),
-		groupable: Match.Optional(Boolean),
-		msg: Match.Optional(String),
-	});
+	if (!isLivechatFileMessageData(msgData)) {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments', {
+			method: 'sendFileLivechatMessage',
+		});
+	}
 
 	const fileUrl = file.name && FileUpload.getPath(`${file._id}/${encodeURI(file.name)}`);
 

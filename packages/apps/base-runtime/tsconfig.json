@@ -7,8 +7,8 @@
 		"lib": ["es2023"],
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
-		"target": "es2023",
 		"declaration": true,
+		"alwaysStrict": true,
 		"paths": {
 			"@rocket.chat/apps/*": ["../*"]
 		}

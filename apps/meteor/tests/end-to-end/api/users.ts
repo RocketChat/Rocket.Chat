@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 
 import type { Credentials } from '@rocket.chat/api-client';
 import type { IRoom, ISubscription, ITeam, IUser } from '@rocket.chat/core-typings';
@@ -7,7 +8,6 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 import type { IGetRoomRoles, PaginatedResult, DefaultUserInfo } from '@rocket.chat/rest-typings';
 import { assert, expect } from 'chai';
-import { MongoClient } from 'mongodb';
 import speakeasy from 'speakeasy';
 import type { Response } from 'supertest';
 
@@ -18,15 +18,24 @@ import { imgURL, tiffURL } from '../../data/interactions';
 import { createAgent, makeAgentAvailable } from '../../data/livechat/rooms';
 import { removeAgent, getAgent } from '../../data/livechat/users';
 import { updatePermission, updateSetting, restorePermissionToRoles, getSettingValueById } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import type { ActionRoomParams } from '../../data/rooms.helper';
 import { actionRoom, createRoom, deleteRoom } from '../../data/rooms.helper';
 import { createTeam, deleteTeam } from '../../data/teams.helper';
 import type { IUserWithCredentials } from '../../data/user';
 import { adminEmail, password, adminUsername } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
-import { createUser, login, deleteUser, deleteUserIfExists, findUserByUsername, getUserByUsername } from '../../data/users.helper';
+import {
+	createUser,
+	login,
+	deleteUser,
+	deleteUserIfExists,
+	findUserByUsername,
+	getUserByUsername,
+	updateUserInDb,
+} from '../../data/users.helper';
 import { withTimeout } from '../../data/utils';
-import { IS_EE, URL_MONGODB } from '../../e2e/config/constants';
+import { IS_EE } from '../../e2e/config/constants';
 
 const MAX_BIO_LENGTH = 260;
 const MAX_NICKNAME_LENGTH = 120;
@@ -174,18 +183,6 @@ const registerUser = async (
 	const result = await req.send({ email, name: username, username, pass: password, ...userData });
 
 	return result.body.user;
-};
-
-// For changing user data when it's not possible to do so via API
-const updateUserInDb = async (userId: IUser['_id'], userData: Partial<IUser>) => {
-	const connection = await MongoClient.connect(URL_MONGODB);
-
-	await connection
-		.db()
-		.collection('users')
-		.updateOne({ _id: userId as any }, { $set: { ...userData } });
-
-	await connection.close();
 };
 
 describe('[Users]', () => {
@@ -613,7 +610,7 @@ describe('[Users]', () => {
 
 			it('should create a user with a voice call extension', async () => {
 				const sipExtension = '888999';
-				let user: TestUser<IUser>;
+				let user: TestUser<IUser> | undefined;
 				await request
 					.post(api('users.create'))
 					.set(credentials)
@@ -636,7 +633,7 @@ describe('[Users]', () => {
 						user = res.body.user;
 					});
 
-				if (user!) {
+				if (user) {
 					await deleteUser(user);
 				}
 			});
@@ -1127,6 +1124,40 @@ describe('[Users]', () => {
 					updateSetting('Accounts_RegistrationForm', previousRegistrationForm),
 					updateSetting('Accounts_RegistrationForm_SecretURL', previousRegistrationFormSecretURL),
 				]);
+			});
+
+			it('should tell whether a registration secret is the one set for the secret URL', async () => {
+				const validRes = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'valid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+				expect(validRes.body).to.have.property('valid', true);
+
+				const invalidRes = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'invalid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+				expect(invalidRes.body).to.have.property('valid', false);
+			});
+
+			it('should reject a registration secret check without a secret', async () => {
+				const res = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({})
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
+			});
+
+			it('should reject an empty registration secret', async () => {
+				const res = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: '' })
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
 			});
 
 			it('should reject registration without a secret when registration is limited to a secret URL', async () => {
@@ -1818,6 +1849,31 @@ describe('[Users]', () => {
 				});
 			});
 		});
+
+		describe("when the caller's username is another user's _id", () => {
+			let victim: TestUser<IUser>;
+			let attacker: TestUser<IUser>;
+			let attackerCredentials: Credentials;
+
+			before(async () => {
+				await Promise.all([updateSetting('Accounts_AllowUserProfileChange', true), updateSetting('Accounts_AllowUsernameChange', true)]);
+				[victim, attacker] = await Promise.all([createUser(), createUser()]);
+				attackerCredentials = await login(attacker.username, password);
+				await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(attackerCredentials)
+					.send({ data: { username: victim._id } })
+					.expect(200);
+			});
+
+			after(() => Promise.all([deleteUser(victim), deleteUser(attacker)]));
+
+			it("should not return the other user's record when searching by that username", async () => {
+				const res = await request.get(api('users.info')).set(attackerCredentials).query({ username: victim._id });
+
+				expect(res.body).to.not.have.nested.property('user._id', victim._id);
+			});
+		});
 	});
 	describe('[/users.getPresence]', () => {
 		it("should query a user's presence by userId", async () => {
@@ -2474,7 +2530,7 @@ describe('[Users]', () => {
 						.expect(403)
 						.expect((res) => {
 							expect(res.body).to.have.property('success', false);
-							expect(res.body).to.have.property('error', 'forbidden');
+							expect(res.body).to.have.property('errorType', 'error-forbidden');
 						});
 				});
 			});
@@ -2535,6 +2591,27 @@ describe('[Users]', () => {
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('errorType', 'error-invalid-file-type');
 			});
+			describe('with a maximum file size smaller than the avatar', () => {
+				let originalMaxFileSize: Awaited<ReturnType<typeof getSettingValueById>>;
+
+				before(async () => {
+					originalMaxFileSize = await getSettingValueById('FileUpload_MaxFileSize');
+					await updateSetting('FileUpload_MaxFileSize', 1024);
+				});
+
+				after(() => updateSetting('FileUpload_MaxFileSize', originalMaxFileSize));
+
+				it('should reject an avatar bigger than the maximum file size', async () => {
+					const avatarETag = async () =>
+						(await request.get(api('users.info')).set(credentials).query({ userId: user._id }).expect(200)).body.user.avatarETag;
+					const etagBefore = await avatarETag();
+
+					const res = await request.post(api('users.setAvatar')).set(userCredentials).attach('image', imgURL).expect(400);
+
+					expect(res.body).to.have.property('errorType', 'error-file-too-large');
+					expect(await avatarETag()).to.equal(etagBefore);
+				});
+			});
 			it('should update the avatar of another user by userId when the logged user has the necessary permission (edit-other-user-avatar)', async () => {
 				const res = await request
 					.post(api('users.setAvatar'))
@@ -2566,7 +2643,7 @@ describe('[Users]', () => {
 					.attach('image', imgURL)
 					.field({ userId: credentials['X-User-Id'] })
 					.expect('Content-Type', 'application/json')
-					.expect(400);
+					.expect(403);
 
 				expect(res.body).to.have.property('success', false);
 			});
@@ -2675,7 +2752,7 @@ describe('[Users]', () => {
 						userId: credentials['X-User-Id'],
 					})
 					.expect('Content-Type', 'application/json')
-					.expect(400);
+					.expect(403);
 
 				expect(res.body).to.have.property('success', false);
 			});
@@ -3000,6 +3077,24 @@ describe('[Users]', () => {
 			expect(res.body).to.not.have.nested.property('user.e2e');
 		});
 
+		it("should keep a user's bio and nickname when the update omits them", async () => {
+			const res = await request
+				.post(api('users.update'))
+				.set(credentials)
+				.send({
+					userId: targetUser._id,
+					data: {
+						statusText: 'edited-status-text-test',
+					},
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body).to.have.nested.property('user.bio', 'edited-bio-test');
+			expect(res.body).to.have.nested.property('user.nickname', 'edited-nickname-test');
+		});
+
 		it(`should return an error when trying to set a nickname longer than ${MAX_NICKNAME_LENGTH} characters`, async () => {
 			const res = await request
 				.post(api('users.update'))
@@ -3139,6 +3234,29 @@ describe('[Users]', () => {
 				.expect((res) => {
 					expect(res.body).to.have.property('success', true);
 				});
+		});
+
+		it('should record a username-only change in the audit log', async () => {
+			const username = `audited.name.${Date.now()}`;
+
+			await request
+				.post(api('users.update'))
+				.set(credentials)
+				.send({
+					userId: targetUser._id,
+					data: { username },
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			await retry('wait for the user.changed audit event', async () => {
+				const event = await withDatabase((db) =>
+					db
+						.collection('rocketchat_server_events')
+						.findOne({ t: 'user.changed', data: { $elemMatch: { 'key': 'operation', 'value.$set.username': username } } }),
+				);
+				expect(event).to.not.be.null;
+			});
 		});
 
 		it('should return an error when trying update user real name and it is not allowed', async () => {
@@ -3681,25 +3799,21 @@ describe('[Users]', () => {
 			let statusUser: TestUser<IUser>;
 			let statusUserCredentials: Credentials;
 
-			const findStatusFields = async () => {
-				const connection = await MongoClient.connect(URL_MONGODB);
-				const fields = await connection
-					.db()
-					.collection<IUser>('users')
-					.findOne(
-						{ _id: statusUser._id },
-						{ projection: { _id: 0, statusText: 1, statusDefault: 1, statusSource: 1, statusExpiresAt: 1 } },
-					);
-				await connection.close();
+			const findStatusFields = () =>
+				withDatabase((db) =>
+					db
+						.collection<IUser>('users')
+						.findOne(
+							{ _id: statusUser._id },
+							{ projection: { _id: 0, statusText: 1, statusDefault: 1, statusSource: 1, statusExpiresAt: 1 } },
+						),
+				);
 
-				return fields;
-			};
-
-			const waitForStatusFields = (predicate: (fields: Partial<IUser>) => boolean) =>
+			const waitForStatusFields = (expected: Partial<IUser>) =>
 				withTimeout(async (signal) => {
 					for (;;) {
 						const fields = await findStatusFields();
-						if ((fields && predicate(fields)) || signal.aborted) {
+						if (isDeepStrictEqual(fields, expected) || signal.aborted) {
 							return fields;
 						}
 						await sleep(200);
@@ -3728,8 +3842,8 @@ describe('[Users]', () => {
 				const { body } = await updateStatusText('set by an admin');
 				expect(body.user).to.have.property('statusText', 'set by an admin');
 
-				const fields = await waitForStatusFields(({ statusText }) => statusText === 'set by an admin');
-				expect(fields).to.deep.equal({ statusText: 'set by an admin', statusDefault: 'busy', statusSource: 'manual' });
+				const expected: Partial<IUser> = { statusText: 'set by an admin', statusDefault: UserStatus.BUSY, statusSource: 'manual' };
+				expect(await waitForStatusFields(expected)).to.deep.equal(expected);
 			});
 
 			it('should not leave the user busy when the message is replaced during a meeting', async () => {
@@ -3742,8 +3856,8 @@ describe('[Users]', () => {
 
 				await updateStatusText('set by an admin');
 
-				const fields = await waitForStatusFields(({ statusText }) => statusText === 'set by an admin');
-				expect(fields).to.deep.equal({ statusText: 'set by an admin', statusDefault: 'online', statusSource: 'manual' });
+				const expected: Partial<IUser> = { statusText: 'set by an admin', statusDefault: UserStatus.ONLINE, statusSource: 'manual' };
+				expect(await waitForStatusFields(expected)).to.deep.equal(expected);
 			});
 		});
 
@@ -3822,6 +3936,85 @@ describe('[Users]', () => {
 			expect(user.username).to.be.equal(editedUsername);
 			expect(user.name).to.be.equal(editedName);
 			expect(user).to.not.have.property('e2e');
+		});
+
+		describe('clearing the name', () => {
+			after(() => updateSetting('Accounts_RequireNameForSignUp', true));
+
+			it('should reject removing the name when it is required', async () => {
+				await updateSetting('Accounts_RequireNameForSignUp', true);
+
+				await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(userCredentials)
+					.send({ data: { name: '' } })
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('errorType', 'error-could-not-save-identity');
+					});
+
+				const res = await request.get(api('me')).set(userCredentials).expect(200);
+				expect(res.body.name).to.be.equal(editedName);
+			});
+
+			it('should remove the name when it is optional and sent alone', async () => {
+				await updateSetting('Accounts_RequireNameForSignUp', false);
+
+				const res = await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(userCredentials)
+					.send({ data: { name: '' } })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.user).to.not.have.property('name');
+				expect(res.body.user.username).to.be.equal(editedUsername);
+			});
+
+			it('should ignore an empty username sent alongside a name', async () => {
+				const res = await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(userCredentials)
+					.send({ data: { name: editedName, username: '' } })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.user.name).to.be.equal(editedName);
+				expect(res.body.user.username).to.be.equal(editedUsername);
+			});
+		});
+
+		describe('custom fields', () => {
+			let customFieldsUser: TestUser<IUser>;
+			let customFieldsUserCredentials: Credentials;
+			let previousCustomFields: Awaited<ReturnType<typeof getSettingValueById>>;
+
+			before(async () => {
+				previousCustomFields = await getSettingValueById('Accounts_CustomFields');
+				await setCustomFields({ customFieldText: { ...customFieldText, required: false } });
+				customFieldsUser = await createUser();
+				customFieldsUserCredentials = await login(customFieldsUser.username, password);
+			});
+
+			after(() => Promise.all([deleteUser(customFieldsUser), updateSetting('Accounts_CustomFields', previousCustomFields)]));
+
+			it('should save the username when none of the custom fields sent is configured', async () => {
+				const username = `basicInfo.customFields${Date.now()}`;
+
+				const res = await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(customFieldsUserCredentials)
+					.send({ data: { username }, customFields: { customFields: { customFieldText: 'value' } } })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.user.username).to.be.equal(username);
+			});
 		});
 
 		it('should update the user own phones', async () => {
@@ -3977,9 +4170,9 @@ describe('[Users]', () => {
 		});
 
 		it('should throw an error when user try change password without the actual password', async () => {
-			await request
+			const res = await request
 				.post(api('users.updateOwnBasicInfo'))
-				.set(credentials)
+				.set(userCredentials)
 				.send({
 					data: {
 						newPassword: '1Tsn3wP@ssw0rd1234.!',
@@ -3987,6 +4180,26 @@ describe('[Users]', () => {
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'totp-required');
+			expect(res.body.details).to.have.property('method', 'password');
+		});
+
+		it('should keep the password when the actual password sent is wrong', async () => {
+			const res = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set(userCredentials)
+				.send({
+					data: {
+						newPassword: '1Tsn3wP@ssw0rd1234.!',
+						currentPassword: crypto.createHash('sha256').update('not-the-password', 'utf8').digest('hex'),
+					},
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'totp-invalid');
+			await login(editedUsername, newPassword);
 		});
 
 		it('should throw an error when the name is only whitespaces', async () => {
@@ -4549,6 +4762,33 @@ describe('[Users]', () => {
 				});
 		});
 
+		it('should persist the sidebarTeams preference in the order sent, with each team unread options', async () => {
+			const sidebarTeams = [{ _id: 'team-b', keepUnreadsOnTop: true }, { _id: 'team-a', showUnreads: true }, { _id: 'team-c' }];
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams } })
+				.expect(200)
+				.expect((res) => {
+					expect(res.body).to.have.property('success', true);
+				});
+
+			await request
+				.get(api('users.getPreferences'))
+				.set(credentials)
+				.expect(200)
+				.expect((res) => {
+					expect(res.body.preferences.sidebarTeams).to.deep.equal(sidebarTeams);
+				});
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams: [] } })
+				.expect(200);
+		});
+
 		it('should fail when utcOffset is not a number', async () => {
 			await request
 				.post(api('users.setPreferences'))
@@ -4591,6 +4831,7 @@ describe('[Users]', () => {
 			const userPreferences = {
 				...preferences.data,
 				language: 'en',
+				sidebarTeams: [],
 			};
 			void request
 				.get(api('users.getPreferences'))
@@ -4975,7 +5216,7 @@ describe('[Users]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
 
@@ -5103,6 +5344,39 @@ describe('[Users]', () => {
 					})
 					.expect(200);
 			});
+			describe('revoked tokens', () => {
+				const generateToken = async (name: string): Promise<string> =>
+					(await request.post(api('users.generatePersonalAccessToken')).set(credentials).send({ tokenName: name }).expect(200)).body.token;
+
+				const meWith = (token: string) => request.get(api('me')).set({ 'X-Auth-Token': token, 'X-User-Id': credentials['X-User-Id'] });
+
+				const regeneratedName = `${Date.now()}regenerated`;
+
+				after(() => request.post(api('users.removePersonalAccessToken')).set(credentials).send({ tokenName: regeneratedName }));
+
+				it('should stop accepting a token once it is regenerated', async () => {
+					const oldToken = await generateToken(regeneratedName);
+
+					const res = await request
+						.post(api('users.regeneratePersonalAccessToken'))
+						.set(credentials)
+						.send({ tokenName: regeneratedName })
+						.expect(200);
+
+					await meWith(oldToken).expect(401);
+					await meWith(res.body.token).expect(200);
+				});
+
+				it('should stop accepting a token once it is removed', async () => {
+					const name = `${Date.now()}removed`;
+					const token = await generateToken(name);
+
+					await request.post(api('users.removePersonalAccessToken')).set(credentials).send({ tokenName: name }).expect(200);
+
+					await meWith(token).expect(401);
+				});
+			});
+
 			describe('[/users.getPersonalAccessTokens]', () => {
 				it('should return an array when the user does not have personal tokens configured', async () => {
 					const res = await request
@@ -5302,10 +5576,10 @@ describe('[Users]', () => {
 							tokenName,
 						})
 						.expect('Content-Type', 'application/json')
-						.expect(400);
+						.expect(403);
 
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.errorType).to.be.equal('not-authorized');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 				it('/users.regeneratePersonalAccessToken', async () => {
 					const res = await request
@@ -5315,10 +5589,10 @@ describe('[Users]', () => {
 							tokenName,
 						})
 						.expect('Content-Type', 'application/json')
-						.expect(400);
+						.expect(403);
 
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.errorType).to.be.equal('not-authorized');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 				it('/users.getPersonalAccessTokens', async () => {
 					const res = await request
@@ -5328,7 +5602,7 @@ describe('[Users]', () => {
 						.expect(403);
 
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.error).to.be.equal('User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 				it('/users.removePersonalAccessToken', async () => {
 					const res = await request
@@ -5338,10 +5612,10 @@ describe('[Users]', () => {
 							tokenName,
 						})
 						.expect('Content-Type', 'application/json')
-						.expect(400);
+						.expect(403);
 
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.errorType).to.be.equal('not-authorized');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 				it('should throw an error when user tries remove a token that does not exist', async () => {
 					const res = await request
@@ -5351,10 +5625,10 @@ describe('[Users]', () => {
 							tokenName: 'tokenthatdoesnotexist',
 						})
 						.expect('Content-Type', 'application/json')
-						.expect(400);
+						.expect(403);
 
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.errorType).to.be.equal('not-authorized');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 			});
 		});
@@ -5440,7 +5714,7 @@ describe('[Users]', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 		it('should return an error when trying to set user own active status and has not the necessary permission(edit-other-user-active-status)', async () => {
 			const res = await request
@@ -5454,7 +5728,7 @@ describe('[Users]', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 		it('should set user own active status to false when the user has the necessary permission(edit-other-user-active-status)', async () => {
 			await updatePermission('edit-other-user-active-status', ['admin']);
@@ -5470,7 +5744,7 @@ describe('[Users]', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 		it('users should retain their roles when they are deactivated', async () => {
 			const testUser = await createUser({ roles: ['user', 'livechat-agent'] });
@@ -5695,7 +5969,7 @@ describe('[Users]', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 		it('should deactivate no users when no users in time range', async () => {
 			await updatePermission('edit-other-user-active-status', ['admin']);
@@ -6237,11 +6511,10 @@ describe('[Users]', () => {
 					message: 'test',
 				})
 				.expect('Content-Type', 'application/json')
-				.expect(400);
+				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.errorType).to.be.equal('error-not-allowed');
-			expect(res.body.error).to.be.equal('Change status is not allowed [error-not-allowed]');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 		it('should update my own status', async () => {
 			await updateSetting('Accounts_AllowUserStatusMessageChange', true);
@@ -6276,7 +6549,7 @@ describe('[Users]', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal('forbidden');
+			expect(res.body.errorType).to.be.equal('error-forbidden');
 		});
 		it('should update another user status succesfully', async () => {
 			await updatePermission('edit-other-user-info', ['admin']);
@@ -6356,7 +6629,7 @@ describe('[Users]', () => {
 				.expect(400);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal('Match error: Failed Match.OneOf, Match.Maybe or Match.Optional validation');
+			expect(res.body.error).to.be.equal("The 'status' or 'message' param is required");
 		});
 
 		it('should return 401 when not authenticated', async () => {
@@ -6393,7 +6666,10 @@ describe('[Users]', () => {
 			expect(status.status).to.be.equal('offline');
 			expect(status).to.have.property('statusSource', 'manual');
 			expect(status).to.have.property('statusExpiresAt');
-			expect(new Date(status.statusExpiresAt!).getTime()).to.be.closeTo(new Date(expiresAt).getTime(), 2000);
+			if (!status.statusExpiresAt) {
+				throw new Error('statusExpiresAt was not set');
+			}
+			expect(new Date(status.statusExpiresAt).getTime()).to.be.closeTo(new Date(expiresAt).getTime(), 2000);
 		});
 
 		it('should reject a past expiresAt date', async () => {
@@ -6880,7 +7156,7 @@ describe('[Users]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.error).to.be.equal('User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 		});
 
@@ -6894,7 +7170,7 @@ describe('[Users]', () => {
 				.expect(403)
 				.expect((res) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.error).to.be.equal('User does not have the permissions required for this action [error-unauthorized]');
+					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 		});
 	});
@@ -6911,6 +7187,12 @@ describe('[Users]', () => {
 		after(async () => {
 			await deleteUser(user);
 			await deleteUser(otherUser);
+		});
+
+		it('should refuse a user without send-mail', async () => {
+			const userCredentials = await login(user.username, password);
+
+			await request.post(api('users.sendWelcomeEmail')).set(userCredentials).send({ email: otherUser.emails[0].address }).expect(403);
 		});
 
 		it('should send Welcome Email to user', async () => {
@@ -7061,6 +7343,138 @@ describe('[Users]', () => {
 		});
 	});
 
+	describe('resetting account security', () => {
+		const createdUsers: TestUser<IUser>[] = [];
+		let caller: TestUser<IUser>;
+		let callerCredentials: Credentials;
+
+		const createLoggedInUser = async (options: { verified?: boolean } = { verified: true }) => {
+			const user = await createUser({ username: Random.id(), email: `${Random.id()}@example.com`, ...options });
+			createdUsers.push(user);
+			return { user, userCredentials: await login(user.username, password) };
+		};
+
+		const createUserWithTotp = async () => {
+			const { user, userCredentials } = await createLoggedInUser();
+			const { body } = await request.post(api('users.enableTotp')).set(userCredentials).send({}).expect(200);
+			await request
+				.post(api('users.validateTotp'))
+				.set(userCredentials)
+				.send({ code: speakeasy.totp({ secret: body.secret, encoding: 'base32' }) })
+				.expect(200);
+			return { user, userCredentials };
+		};
+
+		const isLoggedIn = async (userCredentials: Credentials) => (await request.get(api('me')).set(userCredentials)).status === 200;
+
+		before(async () => {
+			({ user: caller, userCredentials: callerCredentials } = await createLoggedInUser());
+		});
+
+		after(async () => {
+			await Promise.all(createdUsers.map((user) => deleteUserIfExists(user)));
+		});
+
+		describe('[/users.resetTOTP]', () => {
+			it('should refuse a user without the permission to reset another user', async () => {
+				const { user, userCredentials } = await createUserWithTotp();
+
+				await request.post(api('users.resetTOTP')).set(callerCredentials).send({ userId: user._id }).expect(403);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
+			});
+
+			it('should reset another user and end the sessions of that user', async () => {
+				const { user, userCredentials } = await createUserWithTotp();
+
+				await request.post(api('users.resetTOTP')).set(credentials).send({ userId: user._id }).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+
+			it('should reset the caller and end the sessions of the caller', async () => {
+				const { userCredentials } = await createUserWithTotp();
+
+				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+
+			it('should keep the caller logged in when there is no TOTP to reset', async () => {
+				const { userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
+			});
+
+			it('should refuse an unknown user', async () => {
+				const { body } = await request.post(api('users.resetTOTP')).set(credentials).send({ userId: 'unknown-user' }).expect(400);
+
+				expect(body).to.have.property('errorType', 'error-invalid-user');
+			});
+
+			describe('when two-factor authentication is off', () => {
+				before(() => updateSetting('Accounts_TwoFactorAuthentication_Enabled', false));
+
+				after(() => updateSetting('Accounts_TwoFactorAuthentication_Enabled', true));
+
+				it('should refuse to reset another user', async () => {
+					const { body } = await request.post(api('users.resetTOTP')).set(credentials).send({ userId: caller._id }).expect(400);
+
+					expect(body).to.have.property('errorType', 'error-two-factor-not-enabled');
+					expect(await isLoggedIn(callerCredentials)).to.be.true;
+				});
+			});
+		});
+
+		describe('[/users.resetE2EKey]', () => {
+			it('should refuse a user without the permission to reset another user', async () => {
+				const { user, userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetE2EKey')).set(callerCredentials).send({ userId: user._id }).expect(403);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
+			});
+
+			it('should reset another user and end the sessions of that user', async () => {
+				const { user, userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetE2EKey')).set(credentials).send({ userId: user._id }).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+
+			it('should reset the caller and end the sessions of the caller', async () => {
+				const { userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetE2EKey')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+		});
+
+		describe('[/users.2fa.enableEmail]', () => {
+			it('should refuse a user with an unverified email', async () => {
+				const { userCredentials } = await createLoggedInUser({ verified: false });
+
+				const { body } = await request.post(api('users.2fa.enableEmail')).set(userCredentials).expect(400);
+
+				expect(body).to.have.property('errorType', 'error-invalid-user');
+			});
+
+			it('should end the other sessions of the user and keep the current one', async () => {
+				const { user, userCredentials } = await createLoggedInUser();
+				const otherSession = await login(user.username, password);
+
+				await request.post(api('users.2fa.enableEmail')).set(userCredentials).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
+				expect(await isLoggedIn(otherSession)).to.be.false;
+			});
+		});
+	});
+
 	describe('[/users.2fa.enableEmail]', () => {
 		it('should return 401 when not authenticated', async () => {
 			await request
@@ -7136,6 +7550,64 @@ describe('[Users]', () => {
 
 				expect(await storedCode()).to.not.equal('pending-code');
 			});
+		});
+	});
+
+	describe('[/twoFactorChallenges.sendEmailCode]', () => {
+		let user: TestUser<IUser>;
+
+		const insertChallenge = async (challenge: Record<string, unknown>) => {
+			const challengeId = `send-${Date.now()}-${Math.random()}`;
+			await withDatabase((db) =>
+				db.collection('rocketchat_two_factor_challenges').insertOne({
+					_id: challengeId,
+					userId: user._id,
+					method: 'email',
+					createdAt: new Date(),
+					expireAt: new Date(Date.now() + 60_000),
+					...challenge,
+				} as any),
+			);
+			return challengeId;
+		};
+
+		const storedCode = async () => {
+			const stored = await withDatabase((db) =>
+				db.collection<IUser>('users').findOne({ _id: user._id }, { projection: { 'services.emailCode.code': 1 } }),
+			);
+			return stored?.services?.emailCode?.code;
+		};
+
+		before(async () => {
+			user = await createUser({ verified: true });
+		});
+
+		after(() => deleteUser(user));
+
+		it('should not send a code for a challenge that uses another method', async () => {
+			const challengeId = await insertChallenge({ method: 'totp' });
+
+			const res = await request.post(api('twoFactorChallenges.sendEmailCode')).send({ challengeId }).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-invalid-challenge-method');
+			expect(await storedCode()).to.be.undefined;
+		});
+
+		it('should not send a code for an expired challenge', async () => {
+			const challengeId = await insertChallenge({ expireAt: new Date(Date.now() - 1_000) });
+
+			const res = await request.post(api('twoFactorChallenges.sendEmailCode')).send({ challengeId }).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-challenge-expired');
+			expect(await storedCode()).to.be.undefined;
+		});
+
+		it('should store a new email code for the user of a pending email challenge', async () => {
+			const challengeId = await insertChallenge({});
+
+			await request.post(api('twoFactorChallenges.sendEmailCode')).send({ challengeId }).expect(200);
+
+			expect(await storedCode()).to.be.a('string');
 		});
 	});
 

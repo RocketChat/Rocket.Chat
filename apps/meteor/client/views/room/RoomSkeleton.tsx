@@ -1,7 +1,8 @@
-import HeaderSkeleton from './Header/HeaderSkeleton';
+import { ListSkeleton } from '@rocket.chat/ui-client';
+
 import RoomComposerSkeleton from './composer/RoomComposer/RoomComposerSkeleton';
+import HeaderSkeleton from './Header/HeaderSkeleton';
 import RoomLayout from './layout/RoomLayout';
-import ListSkeleton from '../../components/ListSkeleton';
 
 const RoomSkeleton = () => (
 	<RoomLayout

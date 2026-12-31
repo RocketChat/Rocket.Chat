@@ -1,8 +1,7 @@
 import { cronJobs } from '@rocket.chat/cron';
-import { Meteor } from 'meteor/meteor';
 
-import { checkVersionUpdate } from './functions/checkVersionUpdate';
 import { settings } from '../../../settings';
+import { checkVersionUpdate } from './functions/checkVersionUpdate';
 
 const jobName = 'version_check';
 
@@ -14,13 +13,13 @@ const addVersionCheckJob = async () => {
 	await cronJobs.add(jobName, '0 2 * * *', async () => checkVersionUpdate());
 };
 
-Meteor.startup(() => {
+export const scheduleVersionCheck = (): void => {
 	setImmediate(() => {
 		if (settings.get('Update_EnableChecker')) {
 			void checkVersionUpdate();
 		}
 	});
-});
+};
 
 settings.watch('Update_EnableChecker', async () => {
 	const checkForUpdates = settings.get('Update_EnableChecker');

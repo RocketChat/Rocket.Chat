@@ -1,11 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
-import { PropsVariationSection } from '../../../.storybook/helpers';
+import { PropsVariationSection, variationPseudoStatesWithFocusVisible } from '../../../.storybook/helpers';
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
+import { Box } from '../Box';
 import { ButtonGroup } from '../ButtonGroup';
-import IconButton from './IconButton';
 import { avatarUrl } from '../Message/helpers';
+import IconButton from './IconButton';
 
 export default {
 	title: 'Inputs/IconButton',
@@ -54,6 +55,7 @@ export default {
 				'secondary-warning',
 				'success',
 				'secondary-success',
+				'inverted',
 			],
 			description: 'Visual style of the button.',
 			table: { category: 'Kind' },
@@ -90,6 +92,7 @@ export const _IconButton: Story = {
 };
 
 export const States: Story = {
+	parameters: { pseudo: variationPseudoStatesWithFocusVisible },
 	render: () => (
 		<>
 			<PropsVariationSection
@@ -101,9 +104,9 @@ export const States: Story = {
 				}}
 				xAxis={{
 					default: {},
-					hover: { className: 'hover' },
-					active: { className: 'active' },
-					focus: { className: 'focus focus-visible' },
+					hover: {},
+					active: {},
+					focus: {},
 					pressed: { pressed: true },
 					disabled: { disabled: true },
 				}}
@@ -129,9 +132,9 @@ export const States: Story = {
       }}
       xAxis={{
         large: {},
-        hover: { className: 'hover' },
-        active: { className: 'active' },
-        focus: { className: 'focus focus-visible' },
+        hover: {},
+        active: {},
+        focus: {},
         pressed: { pressed: true },
         disabled: { disabled: true },
       }}
@@ -154,6 +157,7 @@ export const States: Story = {
 };
 
 export const Variants: Story = {
+	parameters: { pseudo: variationPseudoStatesWithFocusVisible },
 	render: () => (
 		<>
 			<PropsVariationSection
@@ -165,9 +169,9 @@ export const Variants: Story = {
 				}}
 				xAxis={{
 					default: {},
-					hover: { className: 'hover' },
-					active: { className: 'active' },
-					focus: { className: 'focus focus-visible' },
+					hover: {},
+					active: {},
+					focus: {},
 					disabled: { disabled: true },
 				}}
 				yAxis={{
@@ -202,6 +206,32 @@ export const Variants: Story = {
 				}}
 			/>
 		</>
+	),
+};
+
+export const Inverted: Story = {
+	parameters: { pseudo: variationPseudoStatesWithFocusVisible },
+	render: () => (
+		<Box padding='x16' backgroundColor='surface-overlay'>
+			<PropsVariationSection
+				component={IconButton}
+				common={{
+					'icon': 'volume',
+					'size': 'medium',
+					'aria-label': 'volume',
+					'variant': 'inverted',
+				}}
+				xAxis={{
+					default: {},
+					hover: {},
+					active: {},
+					focus: {},
+					pressed: { pressed: true },
+					disabled: { disabled: true },
+				}}
+				yAxis={{ inverted: {} }}
+			/>
+		</Box>
 	),
 };
 

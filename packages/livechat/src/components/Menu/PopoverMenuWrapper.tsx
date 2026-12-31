@@ -1,9 +1,9 @@
 import { Component, type ComponentChildren } from 'preact';
 import type { TargetedEvent } from 'preact/compat';
 
-import Menu from './Menu';
-import styles from './styles.scss';
 import { normalizeDOMRect } from '../../helpers/normalizeDOMRect';
+import Menu from './Menu';
+import styles from './styles.module.scss';
 
 type PopoverMenuWrapperProps = {
 	children?: ComponentChildren;

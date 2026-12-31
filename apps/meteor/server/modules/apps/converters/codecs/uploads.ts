@@ -2,8 +2,8 @@ import type { IAppServerOrchestrator, IAppsUpload } from '@rocket.chat/apps';
 import type { IUpload } from '@rocket.chat/core-typings';
 import * as z from 'zod';
 
-import { mappedDecodeAsync } from './mappedData';
 import { getURL } from '../../../../lib/utils/getURL';
+import { mappedDecodeAsync } from './mappedData';
 
 /**
  * Rocket.Chat `IUpload` <-> Apps-Engine `IAppsUpload`.

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Box } from '../Box';
 import { Button } from '../Button';
@@ -63,7 +63,7 @@ export const _PaletteStyleTag: Story = {
 				</CardHeader>
 				<CardBody>
 					<CardCol>
-						Toggle the theme on Control panel to see the color changes.
+						<span>Toggle the theme on Control panel to see the color changes.</span>
 						<Divider />
 						<ProgressBar percentage={10} variant='danger' />
 						<ProgressBar percentage={30} variant='warning' />

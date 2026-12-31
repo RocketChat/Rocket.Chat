@@ -1,22 +1,29 @@
-import { Base64 } from '@rocket.chat/base64';
 import type { IRoom } from '@rocket.chat/core-typings';
-import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useE2EE, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
-import { e2e } from '../../../../lib/e2ee/rocketchat.e2e';
 import { roomsQueryKeys } from '../../../../lib/queryKeys';
 
-export const useImagesList = ({ roomId, startingFromId }: { roomId: IRoom['_id']; startingFromId?: string }) => {
+type UseImagesListOptions = {
+	roomId: IRoom['_id'];
+	startingFromId?: string;
+	/** `older` lists the starting image and the ones before it, newest first; `newer` lists the ones after it, oldest first. */
+	direction?: 'older' | 'newer';
+};
+
+export const useImagesList = ({ roomId, startingFromId, direction = 'older' }: UseImagesListOptions) => {
+	const { decryptFile } = useE2EE();
 	const getFiles = useEndpoint('GET', '/v1/rooms.images');
 
 	const count = 5;
 
 	return useInfiniteQuery({
-		queryKey: roomsQueryKeys.images(roomId, { startingFromId }),
+		queryKey: roomsQueryKeys.images(roomId, { startingFromId, direction }),
 		queryFn: async ({ pageParam: offset }) => {
 			const { files, total } = await getFiles({
 				roomId,
 				startingFromId,
+				direction,
 				offset,
 				count,
 			});
@@ -29,22 +36,8 @@ export const useImagesList = ({ roomId, startingFromId }: { roomId: IRoom['_id']
 				_updatedAt: new Date(file._updatedAt),
 			}));
 
-			for await (const file of items) {
-				if (file.rid && file.content) {
-					const e2eRoom = await e2e.getInstanceByRoomId(file.rid);
-					if (e2eRoom?.shouldConvertReceivedMessages()) {
-						const decrypted = await e2e.decryptFileContent(file);
-						const key = Base64.encode(
-							JSON.stringify({
-								...decrypted.encryption,
-								name: String.fromCharCode(...new TextEncoder().encode(decrypted.name)),
-								type: decrypted.type,
-							}),
-						);
-						decrypted.path = `/file-decrypt${decrypted.path}?key=${encodeURIComponent(key)}`;
-						Object.assign(file, decrypted);
-					}
-				}
+			for (const file of items) {
+				Object.assign(file, await decryptFile(file));
 			}
 
 			return {

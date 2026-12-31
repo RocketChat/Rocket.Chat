@@ -10,15 +10,15 @@ import type {
 	FileProp,
 } from '@rocket.chat/core-typings';
 import { Rooms, Uploads, Users } from '@rocket.chat/models';
-import { Match, check } from 'meteor/check';
+import { ajv } from '@rocket.chat/rest-typings';
 
-import { executeSendMessage } from './sendMessage';
 import { getFileExtension } from '../../../lib/utils/getFileExtension';
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import { callbacks } from '../../lib/callbacks';
 import { SystemLogger } from '../../lib/logger/system';
 import { isImagePreviewSupported } from '../../lib/media/file-upload/isImagePreviewSupported';
 import { FileUpload } from '../../lib/media/file-upload/lib/FileUpload';
+import { executeSendMessage } from './sendMessage';
 
 function validateFileRequiredFields(file: Partial<IUpload>): asserts file is AtLeast<IUpload, '_id' | 'name' | 'type' | 'size'> {
 	const requiredFields = ['_id', 'name', 'type', 'size'];
@@ -161,6 +161,28 @@ export const parseFileIntoMessageAttachments = async (
 	return { files, attachments };
 };
 
+export const fileMessageDataSchema = {
+	type: 'object',
+	properties: {
+		avatar: { type: 'string' },
+		emoji: { type: 'string' },
+		alias: { type: 'string' },
+		groupable: { type: 'boolean' },
+		msg: { type: 'string' },
+		tmid: { type: 'string' },
+		customFields: { type: 'string' },
+		t: { type: 'string' },
+		content: {
+			type: 'object',
+			properties: { algorithm: { type: 'string' }, ciphertext: { type: 'string' } },
+			required: ['algorithm', 'ciphertext'],
+		},
+	},
+	additionalProperties: false,
+};
+
+const isFileMessageData = ajv.compile(fileMessageDataSchema);
+
 export const sendFileMessage = async (
 	userId: string,
 	{
@@ -190,25 +212,11 @@ export const sendFileMessage = async (
 		return false;
 	}
 
-	check(
-		msgData,
-		Match.Maybe({
-			avatar: Match.Optional(String),
-			emoji: Match.Optional(String),
-			alias: Match.Optional(String),
-			groupable: Match.Optional(Boolean),
-			msg: Match.Optional(String),
-			tmid: Match.Optional(String),
-			customFields: Match.Optional(String),
-			t: Match.Optional(String),
-			content: Match.Optional(
-				Match.ObjectIncluding({
-					algorithm: String,
-					ciphertext: String,
-				}),
-			),
-		}),
-	);
+	if (msgData != null && !isFileMessageData(msgData)) {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments', {
+			method: 'sendFileMessage',
+		});
+	}
 
 	const data = {
 		rid: roomId,
@@ -228,5 +236,6 @@ export const sendFileMessage = async (
 
 	callbacks.runAsync('afterFileUpload', { user, room, message: msg });
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 	return msg;
 };

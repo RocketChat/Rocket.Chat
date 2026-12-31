@@ -50,7 +50,7 @@ with a remote Matrix user.
   [remote-muc](../specs/remote-muc.md); [direct-messages](../specs/direct-messages.md);
   [service-discovery](../specs/service-discovery.md), which already lists only XMPP rooms
   ([ADR 0008](../adr/0008-only-dedicated-xmpp-rooms-are-exposed.md)).
-- The Matrix federation (`ee/packages/federation-matrix` and its Meteor hooks), the
+- The Matrix federation (`ee/packages/federation-matrix` and its hooks in the Rocket.Chat server), the
   create-channel modal, the room-creation REST API, the add-users UI and the member search,
   all outside this package.
 

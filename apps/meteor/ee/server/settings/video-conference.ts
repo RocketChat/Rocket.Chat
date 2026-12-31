@@ -59,7 +59,7 @@ export function addSettings(): Promise<void> {
 							type: 'boolean',
 							public: true,
 							invalidValue: false,
-							alert: 'VideoConf_LiveKit_Alpha_Alert',
+							alert: 'VideoConf_LiveKit_Beta_Alert',
 							i18nDescription: 'VideoConf_LiveKit_Enabled_Description',
 						});
 
@@ -68,6 +68,15 @@ export function addSettings(): Promise<void> {
 						await this.add('VideoConf_LiveKit_Url', '', {
 							type: 'string',
 							invalidValue: '',
+							enableQuery: [livekitEnabled],
+						});
+
+						// Where this server reaches LiveKit's server API, for a LiveKit that browsers and this server reach at
+						// different addresses. Empty means the same address as the browsers'.
+						await this.add('VideoConf_LiveKit_Api_Url', '', {
+							type: 'string',
+							invalidValue: '',
+							i18nDescription: 'VideoConf_LiveKit_Api_Url_Description',
 							enableQuery: [livekitEnabled],
 						});
 

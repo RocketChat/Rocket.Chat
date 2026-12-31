@@ -1,10 +1,16 @@
 import type { APIRequestContext } from 'playwright-core';
 
-import type { BaseTest } from './test';
 import { BASE_API_URL } from '../config/constants';
 import type { IUserState } from '../fixtures/userStates';
+import type { BaseTest } from './test';
 
-export const sendMessageFromUser = async (request: APIRequestContext, user: IUserState, rid: string, message: string) => {
+export const sendMessageFromUser = async (
+	request: APIRequestContext,
+	user: IUserState,
+	rid: string,
+	message: string,
+	threadId?: string,
+) => {
 	return request
 		.post(`${BASE_API_URL}/chat.postMessage`, {
 			headers: {
@@ -14,6 +20,7 @@ export const sendMessageFromUser = async (request: APIRequestContext, user: IUse
 			data: {
 				roomId: rid,
 				text: message,
+				tmid: threadId,
 			},
 		})
 		.then((response) => response.json());

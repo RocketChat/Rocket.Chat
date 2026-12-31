@@ -1,7 +1,6 @@
-import { api, Message, Team, ClientSafeError } from '@rocket.chat/core-services';
+import { api, Authorization, Message, Team, ClientSafeError } from '@rocket.chat/core-services';
 import { isRoomFederated } from '@rocket.chat/core-typings';
-import { Subscriptions, Rooms, Users, Roles } from '@rocket.chat/models';
-import { check } from 'meteor/check';
+import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { beforeChangeRoomRole } from '../../lib/callbacks/beforeChangeRoomRole';
@@ -10,9 +9,6 @@ import { syncRoomRolePriorityForUserAndRoom } from '../../lib/roles/syncRoomRole
 import { settings } from '../../settings';
 
 export const removeRoomOwner = async (fromUserId: string, rid: string, userId: string): Promise<boolean> => {
-	check(rid, String);
-	check(userId, String);
-
 	const room = await Rooms.findOneById(rid, { projection: { t: 1, federated: 1, federation: 1 } });
 	if (!room) {
 		throw new ClientSafeError('error-invalid-room', 'Invalid room', {
@@ -47,7 +43,7 @@ export const removeRoomOwner = async (fromUserId: string, rid: string, userId: s
 		});
 	}
 
-	const numOwners = await Roles.countUsersInRole('owner', rid);
+	const numOwners = await Authorization.countUsersInRole('owner', rid);
 
 	if (numOwners === 1) {
 		throw new ClientSafeError('error-remove-last-owner', 'This is the last owner. Please set a new owner before removing this one.', {

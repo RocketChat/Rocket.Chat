@@ -1,7 +1,14 @@
 {
 	"name": "@rocket.chat/emitter",
-	"version": "0.33.0",
+	"version": "0.34.0",
 	"description": "Event Emitter by Rocket.Chat",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
 	"keywords": [
 		"rocket.chat"
 	],
@@ -19,14 +26,15 @@
 		"url": "https://rocket.chat/"
 	},
 	"main": "dist/index.js",
-	"module": "dist/index.module.js",
 	"source": "src/index.ts",
 	"types": "dist/index.d.ts",
 	"files": [
 		"/dist"
 	],
 	"scripts": {
-		"build": "rollup -c",
+		"build": "rm -rf dist && rolldown -c && tsc -p tsconfig.build.json --emitDeclarationOnly",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
@@ -36,11 +44,9 @@
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:~",
-		"@rollup/plugin-terser": "~1.0.0",
-		"@rollup/plugin-typescript": "~12.3.0",
 		"jest": "~30.5.2",
-		"rollup": "~4.62.5",
-		"typescript": "~5.9.3"
+		"rolldown": "~1.2.18",
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

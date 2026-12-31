@@ -1,9 +1,9 @@
 import type { IDirectMessageRoom, IRoom } from '@rocket.chat/core-typings';
 import { Analytics } from '@rocket.chat/models';
-import moment from 'moment';
+import { subDays } from 'date-fns';
 
-import { convertDateToInt, diffBetweenDaysInclusive } from './date';
 import { roomCoordinator } from '../../../../server/lib/rooms/roomCoordinator';
+import { convertDateToInt, diffBetweenDaysInclusive } from './date';
 
 export const findChannelsWithNumberOfMessages = async ({
 	start,
@@ -20,7 +20,7 @@ export const findChannelsWithNumberOfMessages = async ({
 	channels: {
 		room: {
 			_id: IRoom['_id'];
-			name: IRoom['name'] | IRoom['fname'];
+			name: IRoom['name'];
 			ts: IRoom['ts'];
 			t: IRoom['t'];
 			_updatedAt: IRoom['_updatedAt'];
@@ -33,8 +33,8 @@ export const findChannelsWithNumberOfMessages = async ({
 	total: number;
 }> => {
 	const daysBetweenDates = diffBetweenDaysInclusive(end, start);
-	const endOfLastWeek = moment(start).subtract(1, 'days').toDate();
-	const startOfLastWeek = moment(endOfLastWeek).subtract(daysBetweenDates, 'days').toDate();
+	const endOfLastWeek = subDays(start, 1);
+	const startOfLastWeek = subDays(endOfLastWeek, daysBetweenDates);
 	const roomTypes = roomCoordinator.getTypesToShowOnDashboard() as Array<IRoom['t']>;
 
 	const aggregationResult = await Analytics.findRoomsByTypesWithNumberOfMessagesBetweenDate({

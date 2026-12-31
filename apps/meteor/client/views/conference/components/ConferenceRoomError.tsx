@@ -1,4 +1,4 @@
-import { ConferenceErrorState } from '@rocket.chat/ui-conference';
+import { ConferenceErrorState } from '@rocket.chat/ui-conference/window';
 
 import RoomLayout from '../../room/layout/RoomLayout';
 

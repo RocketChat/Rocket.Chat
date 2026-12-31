@@ -1,15 +1,18 @@
-import { composeStories } from '@storybook/react-webpack5';
+import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import * as stories from './Slider.stories';
 import { render } from '../../testing';
+import Slider from './Slider';
+import * as stories from './Slider.stories';
 
 const { Default, WithLabel, MultiThumb, WithDefaultValue } = composeStories(stories);
 
 describe('[Slider Component]', () => {
 	it('renders without crashing', () => {
 		render(<Default />);
+
+		expect(screen.getByRole('slider')).toHaveAttribute('max', '500');
 	});
 
 	it('should display the label when passed', () => {
@@ -43,5 +46,20 @@ describe('[Slider Component]', () => {
 		await userEvent.keyboard('{ArrowRight}');
 
 		expect(slider.value).toBe('4');
+	});
+});
+
+describe('[Slider root props]', () => {
+	it('merges className on the root', () => {
+		render(<Slider aria-label='Volume' className='custom' />);
+
+		const root = screen.getByRole('group');
+		expect(root).toHaveClass('rcx-slider', 'custom');
+	});
+
+	it('renders the testID on the root', () => {
+		render(<Slider aria-label='Volume' testID='volume' />);
+
+		expect(screen.getByTestId('volume')).toBe(screen.getByRole('group'));
 	});
 });

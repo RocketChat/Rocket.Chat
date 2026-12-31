@@ -2,9 +2,9 @@ import { Badge, Box, Icon, IconButton, SidebarItemActions } from '@rocket.chat/f
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import RoomListItem from './RoomListItem';
 import type { RoomListItemProps } from './RoomListItem';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 const room = createFakeSubscription({ t: 'c', name: 'general', fname: 'general' });
 
@@ -17,7 +17,7 @@ const meta: Meta<RoomListItemProps> = {
 		icon: <Icon name='hashtag' size='x20' />,
 		iconLabel: 'Public channel',
 		subtitle: 'Rafael: release notes are up',
-		time: new Date(),
+		timeLabel: '10:24 AM',
 		menu: <IconButton size='mini' icon='kebab' aria-label='Options' />,
 	},
 	decorators: [

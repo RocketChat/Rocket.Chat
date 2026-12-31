@@ -1,9 +1,9 @@
 import type { IDirectoryChannelResult, IDirectoryUserResult } from '@rocket.chat/core-typings';
 
-import { ajv } from './Ajv';
-import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
+import { ajv } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type DirectoryProps = PaginatedRequest<{ text?: string; type?: string; workspace?: string }>;
 

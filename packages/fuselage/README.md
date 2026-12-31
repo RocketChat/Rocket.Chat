@@ -25,7 +25,9 @@ To write your own styles with `css`, as in the [Themes](#themes) example, also i
 npm install @rocket.chat/css-in-js
 ```
 
-The package ships a CommonJS bundle (with development and production builds picked by `process.env.NODE_ENV`), TypeScript declarations, and a stylesheet. It is meant to be consumed through a bundler that can import CSS.
+The package ships a minified CommonJS bundle, TypeScript declarations, and a stylesheet. The bundle reads `process.env.NODE_ENV`, which the consumer's bundler settles. It is meant to be consumed through a bundler that can import CSS.
+
+The bundle targets the web only. Components that render with Tamagui carry their own copy of the Tamagui runtime (`@tamagui/core` and the `@tamagui/web` it builds on), built with `TAMAGUI_TARGET` fixed to `web`; `NODE_ENV` is the only environment variable it reads. An app that also runs Tamagui itself ends up with two runtimes sharing `globalThis.__tamaguiConfig`, so use one or the other.
 
 ## Usage
 
@@ -184,12 +186,26 @@ yarn workspace @rocket.chat/fuselage storybook
 yarn workspace @rocket.chat/fuselage build-storybook
 ```
 
+With `FUSELAGE_ZERO_RUNTIME=1`, Storybook compiles Fuselage with Tamagui's zero runtime, as the web client does; without it,
+components run on the Tamagui runtime, as npm consumers and Jest run them. To check that a component renders the same both
+ways, build both into separate directories and compare them:
+
+```sh
+yarn workspace @rocket.chat/fuselage build-storybook -o storybook-static/runtime
+FUSELAGE_ZERO_RUNTIME=1 yarn workspace @rocket.chat/fuselage build-storybook -o storybook-static/zero
+node packages/fuselage/scripts/verify/story-computed.mjs packages/fuselage/storybook-static/runtime packages/fuselage/storybook-static/zero
+```
+
+The zero build leaves out the MDX documentation pages (`Box.mdx`, `Flex.mdx`), which need the docs addon.
+
 Visual regression tests compare Storybook screenshots:
 
 ```sh
 yarn workspace @rocket.chat/fuselage visual-regression
 yarn workspace @rocket.chat/fuselage visual-regression-update
 ```
+
+To leave a story out of these tests, for example because it moves for a long time, give it the `no-visual-regression` tag.
 
 ## License
 

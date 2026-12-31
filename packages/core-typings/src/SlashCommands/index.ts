@@ -1,3 +1,5 @@
+import * as z from 'zod';
+
 import type { IMessage } from '../IMessage';
 import type { RequiredField } from '../utils';
 
@@ -45,6 +47,24 @@ export type SlashCommandOptions = {
 	clientOnly?: boolean;
 };
 
+export const SlashCommandSchema = z.object({
+	command: z.string(),
+	callback: z.custom<SlashCommandCallback>((value) => typeof value === 'function').optional(),
+	params: z.string().optional(),
+	description: z.string().optional(),
+	permission: z.union([z.string(), z.array(z.string())]).optional(),
+	clientOnly: z.boolean().optional(),
+	result: z
+		.custom<(err: unknown, result: unknown, data: { cmd: string; params: string; msg: IMessage; userId?: string }) => void>(
+			(value) => typeof value === 'function',
+		)
+		.optional(),
+	providesPreview: z.boolean(),
+	previewer: z.custom<SlashCommandPreviewer>((value) => typeof value === 'function').optional(),
+	previewCallback: z.custom<SlashCommandPreviewCallback>((value) => typeof value === 'function').optional(),
+	appId: z.string().optional(),
+});
+
 export type SlashCommand<T extends string = string> = {
 	command: string;
 	callback?: SlashCommandCallback<T>;
@@ -52,7 +72,7 @@ export type SlashCommand<T extends string = string> = {
 	description: SlashCommandOptions['description'];
 	permission: SlashCommandOptions['permission'];
 	clientOnly?: SlashCommandOptions['clientOnly'];
-	result?: (err: unknown, result: unknown, data: { cmd: string; params: string; msg: IMessage }) => void;
+	result?: (err: unknown, result: unknown, data: { cmd: string; params: string; msg: IMessage; userId?: string }) => void;
 	providesPreview: boolean;
 	previewer?: SlashCommandPreviewer;
 	previewCallback?: SlashCommandPreviewCallback;

@@ -4,8 +4,8 @@ import type { LayoutContextValue, RoomToolboxActionConfig } from '@rocket.chat/u
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useRoomToolboxActions } from './useRoomToolboxActions';
 import FakeRoomProvider from '../../../../../../tests/mocks/client/FakeRoomProvider';
+import { useRoomToolboxActions } from './useRoomToolboxActions';
 
 const MockTabComponent = () => <div>tab</div>;
 

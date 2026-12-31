@@ -14,12 +14,12 @@ import {
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import FileItemMenu from './FileItemMenu';
-import ImageItem from './ImageItem';
 import { getFileExtension } from '../../../../../../lib/utils/getFileExtension';
 import { normalizeUsername } from '../../../../../../lib/utils/normalizeUsername';
 import { useDownloadFromServiceWorker } from '../../../../../hooks/useDownloadFromServiceWorker';
 import { isPreviewableImage } from '../../../../../lib/utils/isPreviewableImage';
+import FileItemMenu from './FileItemMenu';
+import ImageItem from './ImageItem';
 
 export type FileItemProps = {
 	rid: IRoom['_id'];
@@ -40,7 +40,7 @@ const FileItem = ({ rid, fileData, onClickDelete }: FileItemProps) => {
 	const displayName = name || t('Unnamed');
 
 	return (
-		<Item inset='lg'>
+		<Item inset='lg' interactive={!!path}>
 			{shouldDisplayPreview ? (
 				<ImageItem id={_id} url={path} name={displayName} username={normalizedUsername} timestamp={format(uploadedAt)} alt={description} />
 			) : (

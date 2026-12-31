@@ -1,8 +1,8 @@
 {
 	"extends": "@rocket.chat/tsconfig/base.json",
 	"compilerOptions": {
-		"module": "preserve",
-		"target": "es2024",
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
 		"lib": ["ES2024"],
 
 		"rootDirs": ["./src", "./"],

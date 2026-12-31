@@ -1,10 +1,8 @@
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { Messages, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
-import moment from 'moment';
 
 import { settings } from '../../settings';
-import { getMomentLocale } from '../getMomentLocale';
 import { Message } from '../messaging/Message';
 import * as Mailer from '../notifications/email/api';
 
@@ -50,16 +48,8 @@ export async function sendViaEmail(
 
 	const email = user.emails?.[0]?.address;
 	const lang = data.language || user.language || 'en';
-
-	const localMoment = moment();
-
-	if (lang !== 'en') {
-		const localeFn = await getMomentLocale(lang);
-		if (localeFn) {
-			Function(localeFn).call({ moment });
-			localMoment.locale(lang);
-		}
-	}
+	const dateFormatter = new Intl.DateTimeFormat(lang, { calendar: 'gregory', year: 'numeric', month: '2-digit', day: '2-digit' });
+	const timeFormatter = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' });
 
 	const html = (
 		await Messages.findByRoomIdAndMessageIds(data.rid, data.messages, {
@@ -67,7 +57,8 @@ export async function sendViaEmail(
 		}).toArray()
 	)
 		.map((message: IMessage) => {
-			const dateTime = moment(message.ts).locale(lang).format('L LT');
+			// Some mail clients can't render the narrow no-break space Intl puts before AM/PM
+			const dateTime = `${dateFormatter.format(message.ts)} ${timeFormatter.format(message.ts)}`.replace(/\u202f/g, ' ');
 			return `<p style='margin-bottom: 5px'><b>${escapeHTML(
 				message.u.username ?? '',
 			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${Message.parse(message, data.language)}</p>`;

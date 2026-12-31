@@ -17,11 +17,11 @@ import {
 	Icon,
 } from '@rocket.chat/fuselage';
 import type { ContactSearchChatsResult } from '@rocket.chat/rest-typings';
+import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
-import { useHasLicenseModule } from '../../../../../hooks/useHasLicenseModule';
 import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import AdvancedContactModal from '../../AdvancedContactModal';
@@ -40,7 +40,7 @@ const ContactInfoHistoryItem = ({ source, lastMessage, verified, onClick }: Cont
 	const isVerified = hasLicense && verified;
 
 	return (
-		<Item role='listitem' inset='lg'>
+		<Item role='listitem' inset='lg' interactive>
 			{source && (
 				<ItemMedia variant='icon'>
 					<OmnichannelRoomIcon source={source} size='x18' placement='default' />

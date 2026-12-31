@@ -1,9 +1,9 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
-import moment from 'moment';
-import proxyquire from 'proxyquire';
+import { addSeconds } from 'date-fns';
 import sinon from 'sinon';
 
 chai.use(chaiDateTime);
@@ -14,7 +14,6 @@ const mockAgendaScheduler = sinon.stub();
 const mockAgendaCancel = sinon.stub();
 const mockAgendaDefine = sinon.stub();
 const mockLivechatCloseRoom = sinon.stub();
-const mockMeteorStartup = sinon.stub();
 const mockLivechatRooms = {
 	findOneById: sinon.stub(),
 };
@@ -53,23 +52,22 @@ const mockLogger = {
 	}),
 };
 
-const mocks = {
-	'@rocket.chat/agenda': { Agenda: MockAgendaClass },
-	'meteor/meteor': { Meteor: { startup: mockMeteorStartup } },
-	'../../../../server/database/utils': { client: { db: sinon.stub() } },
-	'../../../../server/lib/omnichannel/closeRoom': { closeRoom: mockLivechatCloseRoom },
-	'./logger': { schedulerLogger: mockLogger },
-	'@rocket.chat/models': {
-		LivechatRooms: mockLivechatRooms,
-		Users: mockUsers,
-	},
-};
-
-const { AutoCloseOnHoldSchedulerClass } = proxyquire.noCallThru().load('./AutoCloseOnHoldScheduler', mocks);
+let AutoCloseOnHoldSchedulerClass: any;
 
 describe('AutoCloseOnHoldScheduler', () => {
-	beforeEach(() => {
-		mockMeteorStartup.resetHistory();
+	before(async () => {
+		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
+		mockDatabase({ db: {} });
+		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { closeRoom: mockLivechatCloseRoom } });
+		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
+		({ AutoCloseOnHoldSchedulerClass } = await import('./AutoCloseOnHoldScheduler'));
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
+		mockModel('LivechatRooms', mockLivechatRooms);
+		mockModel('Users', mockUsers);
 	});
 
 	it('should call logger.section upon instantiating', () => {
@@ -124,7 +122,7 @@ describe('AutoCloseOnHoldScheduler', () => {
 			await scheduler.init();
 			await scheduler.scheduleRoom('roomId', 5, 'test comment');
 
-			const myScheduleTime = moment(new Date()).add(5, 's').toDate();
+			const myScheduleTime = addSeconds(new Date(), 5);
 			expect(mockAgendaCancel.calledBefore(mockAgendaDefine)).to.be.true;
 			expect(mockAgendaCancel.calledWith({ name: 'omnichannel_auto_close_on_hold_scheduler-roomId' }));
 			expect(mockAgendaDefine.calledWithMatch('omnichannel_auto_close_on_hold_scheduler-roomId'));

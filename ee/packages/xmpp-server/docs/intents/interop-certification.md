@@ -4,11 +4,11 @@ Author: Diego Sampaio. Status: accepted.
 
 ## Problem
 
-The end-to-end suite runs against ejabberd set up by hand, and against Openfire 5.1 in its
-default configuration through the compose stack (`yarn test:e2e:stack`,
-[operations.md](../operations.md#running-the-end-to-end-suite)). Prosody, ejabberd in
-compose, a hardened S2S profile and per-peer results are not covered, so running the suite
-against any other peer still means building that environment from scratch. Meanwhile the
+The end-to-end suite runs against Openfire 5.1 in its default configuration through the
+compose stack (`yarn test:e2e:stack`,
+[operations.md](../operations.md#running-the-end-to-end-suite)). Prosody, ejabberd, a
+hardened S2S profile and per-peer results are not covered, so running the suite against any
+other peer still means building that environment from scratch. Meanwhile the
 Matrix-bridge XMPP integration (Bifrost, `Federation_XMPP_*`) is still the documented
 alternative ([compliance.md](../compliance.md), XEP-0114) although the project decided it
 is not the production path and will be decommissioned.

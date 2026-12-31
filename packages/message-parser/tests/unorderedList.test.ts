@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { unorderedList, plain, listItem, bold, emoji } from './helpers';
+import { parse } from '../src/index.js';
+import { unorderedList, plain, listItem, bold, emoji } from './helpers.js';
 
 test.each([
 	[

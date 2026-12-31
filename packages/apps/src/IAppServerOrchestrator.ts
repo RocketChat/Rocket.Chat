@@ -2,8 +2,8 @@ import type { Logger } from '@rocket.chat/logger';
 import type { IAppsPersistenceModel } from '@rocket.chat/model-typings';
 
 import type { AppBridges, AppEvents, AppMetadataStorage } from './AppsEngine';
-import type { IAppServerNotifier } from './IAppServerNotifier';
 import type { IAppConvertersMap } from './converters';
+import type { IAppServerNotifier } from './IAppServerNotifier';
 import type { AppManager } from './server/AppManager';
 import type { AppSourceStorage } from './server/storage';
 

@@ -1,13 +1,9 @@
 tasks:
   - init: |
-      nvm install $(jq -r .engines.node package.json) &&
-      curl https://install.meteor.com/?release=$(
-        curl -so- https://raw.githubusercontent.com/RocketChat/Rocket.Chat/develop/apps/meteor/.meteor/release | cut -d@ -f2
-      ) | sh &&
-      export PATH=$PATH:/home/gitpod/.meteor &&
+      nvm install $(jq -r .volta.node package.json) &&
       yarn &&
-      export ROOT_URL=$(gp url 3000)
-    command: yarn dsv
+      yarn build
+    command: ROOT_URL=$(gp url 3000) yarn dev
 
 ports:
   - port: 3000
@@ -16,4 +12,4 @@ ports:
 
 vscode:
   extensions:
-    - esbenp.prettier-vscode
+    - oxc.oxc-vscode

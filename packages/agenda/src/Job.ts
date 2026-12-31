@@ -2,12 +2,11 @@ import { CronTime } from 'cron';
 import date from 'date.js';
 import debugInitializer from 'debug';
 import humanInterval from 'human-interval';
-import moment from 'moment-timezone';
 
-import type { Agenda, RepeatOptions } from './Agenda';
-import type { IJob, IJobAttributes } from './definition/IJob';
-import { noCallback } from './lib/noCallback';
-import { parsePriority } from './lib/parsePriority';
+import type { Agenda, RepeatOptions } from './Agenda.js';
+import type { IJob, IJobAttributes } from './definition/IJob.js';
+import { noCallback } from './lib/noCallback.js';
+import { parsePriority } from './lib/parsePriority.js';
 
 const debug = debugInitializer('agenda:job');
 
@@ -55,26 +54,17 @@ export class Job {
 		return this;
 	}
 
-	public dateForTimezone(date: Date, timezone?: string | null): moment.Moment {
-		const newDate = moment(date);
-		if (timezone) {
-			newDate.tz(timezone);
-		}
-
-		return newDate;
-	}
-
 	private _computeFromInterval(interval: string | number, previousNextRunAt: Date): void {
 		const { repeatTimezone: timezone, name, _id } = this.attrs;
 
 		debug('[%s:%s] computing next run via interval [%s]', name, _id, interval);
-		const lastRun = this.dateForTimezone(this.attrs.lastRunAt || new Date(), timezone);
+		const lastRun = this.attrs.lastRunAt || new Date();
 		try {
 			const cronTime = new CronTime(interval);
-			let nextDate = cronTime._getNextDateFrom(lastRun);
+			let nextDate = cronTime._getNextDateFrom(lastRun, timezone);
 			if (nextDate.valueOf() === lastRun.valueOf() || nextDate.valueOf() <= previousNextRunAt.valueOf()) {
 				// Handle cronTime giving back the same date for the next run time
-				nextDate = cronTime._getNextDateFrom(this.dateForTimezone(new Date(lastRun.valueOf() + 1000), timezone));
+				nextDate = cronTime._getNextDateFrom(new Date(lastRun.valueOf() + 1000), timezone);
 			}
 
 			this.attrs.nextRunAt = new Date(nextDate.valueOf());
@@ -188,6 +178,7 @@ export class Job {
 	public run(): Promise<Job> {
 		const definition = this.agenda.getDefinition(this.attrs.name);
 
+		// oxlint-disable-next-line no-async-promise-executor
 		return new Promise(async (resolve, reject) => {
 			this.attrs.lastRunAt = new Date();
 			debug('[%s:%s] setting lastRunAt to: %s', this.attrs.name, this.attrs._id, this.attrs.lastRunAt.toISOString());
@@ -213,6 +204,7 @@ export class Job {
 
 				await this.save().catch((error) => {
 					debug('[%s:%s] failed to be saved to MongoDB', this.attrs.name, this.attrs._id);
+					// oxlint-disable-next-line typescript/prefer-promise-reject-errors
 					reject(error);
 				});
 				debug('[%s:%s] was saved successfully to MongoDB', this.attrs.name, this.attrs._id);

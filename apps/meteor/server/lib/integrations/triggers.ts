@@ -1,6 +1,6 @@
 import { callbacks } from '../callbacks';
-import { triggerHandler } from './lib/triggerHandler';
 import { afterLeaveRoomCallback } from '../callbacks/afterLeaveRoomCallback';
+import { triggerHandler } from './lib/triggerHandler';
 
 const callbackHandler = function _callbackHandler(eventType: string) {
 	return function _wrapperFunction(...args: any[]) {

@@ -1,7 +1,7 @@
 import { useSetting } from '@rocket.chat/ui-contexts';
 
-import AccountSecurityPage from './AccountSecurityPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import AccountSecurityPage from './AccountSecurityPage';
 
 const AccountSecurityRoute = () => {
 	const isTwoFactorEnabled = useSetting('Accounts_TwoFactorAuthentication_Enabled');

@@ -1,74 +1,19 @@
 @use '../../../styles/colors.scss';
-@use '../../../styles/functions.scss' as *;
 @use '../../../styles/lengths.scss';
-@use '../../../styles/typography.scss' as *;
 
-$message-background-color: theme('message-background-color', colors.surface(room));
+// Web only. The frames in MessageDivider.tsx state the layout and the colors.
 
-$message-divider-background-color: theme('message-divider-background-color', colors.stroke(extra-light));
-$message-divider-color: theme('message-divider-color', colors.font(default));
+// Pseudo-element on the part's own element: the line a bar draws, which a frame cannot style
+.rcx-message-divider__bar::after {
+	flex-grow: 1;
 
-$message-divider-color-unread: theme('message-divider-color-unread', colors.font(danger));
-$message-divider-background-color-unread: theme('message-divider-background-color-unread', colors.stroke(error));
+	height: lengths.border-width(default);
 
-$message-divider-size: theme('message-divider-size', lengths.border-width(default));
+	content: '';
 
-$message-divider-size-neg: theme('message-divider-size-neg', lengths.margin(-1));
+	background: colors.stroke(extra-light);
+}
 
-.rcx-message-divider {
-	@include use-font-scale(c2);
-
-	position: relative;
-	z-index: 1;
-
-	display: flex;
-	align-items: center;
-
-	margin-bottom: $message-divider-size-neg;
-	padding-inline: lengths.margin(20);
-
-	color: $message-divider-color;
-
-	&__bar {
-		display: flex;
-		justify-content: flex-end;
-		align-items: center;
-		flex-grow: 1;
-
-		&::after {
-			flex-grow: 1;
-
-			height: $message-divider-size;
-
-			content: '';
-
-			background: $message-divider-background-color;
-		}
-	}
-
-	&--unread &__bar {
-		&::after {
-			background: $message-divider-background-color-unread;
-		}
-	}
-
-	&__wrapper {
-		margin-block: lengths.margin(8);
-		padding-inline: lengths.padding(8);
-
-		background-color: $message-background-color;
-
-		&--unread {
-			position: absolute;
-			z-index: 1;
-			// right: lengths.padding(8);
-
-			order: 1;
-
-			padding-inline-start: lengths.padding(8);
-
-			color: $message-divider-color-unread;
-			background-color: $message-background-color;
-		}
-	}
+.rcx-message-divider--unread .rcx-message-divider__bar::after {
+	background: colors.stroke(error);
 }

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Box } from '../Box';
 import Chevron from './Chevron';
@@ -84,9 +84,6 @@ export const Left: Story = {
 export const Size: Story = {
 	render: () => (
 		<Box display='flex' alignItems='center'>
-			<Chevron size='x2' />
-			<Chevron size='x4' />
-			<Chevron size='x8' />
 			<Chevron size='x16' />
 			<Chevron size='x20' />
 			<Chevron size='x24' />

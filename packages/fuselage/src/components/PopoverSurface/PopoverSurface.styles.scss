@@ -1,0 +1,9 @@
+// Web only. A length relative to the viewport, which a frame value cannot state (see Deviations): the caps of the
+// surface's height
+.rcx-popover-surface--max-height-half-screen {
+	max-height: 50vh;
+}
+
+.rcx-popover-surface--max-height-most-of-screen {
+	max-height: 80vh;
+}

@@ -30,8 +30,8 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
 export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements ILivechatContactsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatContact>>) {
@@ -183,10 +183,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		const query = {
 			$and: [
 				{
-					$or: [
-						...emails?.map((email) => ({ 'emails.address': email })),
-						...phoneNumbers?.map((phone) => ({ 'phones.phoneNumber': phone })),
-					],
+					$or: [...emails.map((email) => ({ 'emails.address': email })), ...phoneNumbers.map((phone) => ({ 'phones.phoneNumber': phone }))],
 				},
 				{
 					preRegistration: true,
@@ -424,7 +421,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 	}
 
 	getStatistics(): AggregationCursor<{ totalConflicts: number; avgChannelsPerContact: number }> {
-		return this.col.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
+		return this.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
 			[
 				{
 					$group: {

@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { cx } from '../../../helpers/composeClassNames';
+import ItemRow, { type ItemRowProps } from '../../Item/ItemRow';
 
-export type MessageSystemBlockProps = {
-	children?: ReactNode;
-};
+export type MessageSystemBlockProps = ItemRowProps;
 
-const MessageSystemBlock = (props: MessageSystemBlockProps) => <div className='rcx-message-system__block' {...props} />;
+const MessageSystemBlock = ({ className, ...props }: MessageSystemBlockProps) => (
+	<ItemRow {...props} className={cx('rcx-message-system__block', className)} />
+);
 
 export default MessageSystemBlock;

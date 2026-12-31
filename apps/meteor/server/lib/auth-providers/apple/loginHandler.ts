@@ -1,11 +1,12 @@
-import { ClientSafeError } from '@rocket.chat/core-services';
-import { Accounts } from 'meteor/accounts-base';
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { LoginCancelledError, registerLoginHandler } from '@rocket.chat/accounts';
 
-import { handleIdentityToken } from './handleIdentityToken';
 import { settings } from '../../../settings';
+import { updateOrCreateUserFromExternalService } from '../../auth/updateOrCreateUserFromExternalService';
+import { handleIdentityToken } from './handleIdentityToken';
 
-Accounts.registerLoginHandler('apple', async (loginRequest) => {
-	if (!loginRequest.identityToken) {
+export const appleLoginHandler: LoginHandler = async (options) => {
+	if (!options.identityToken) {
 		return;
 	}
 
@@ -13,7 +14,7 @@ Accounts.registerLoginHandler('apple', async (loginRequest) => {
 		return;
 	}
 
-	const { identityToken, fullName } = loginRequest;
+	const { identityToken, fullName } = options;
 
 	try {
 		const clientId = settings.get<string>('Accounts_OAuth_Apple_id') || '';
@@ -27,12 +28,12 @@ Accounts.registerLoginHandler('apple', async (loginRequest) => {
 			profile.name = `${givenName} ${familyName}`;
 		}
 
-		const result = await Accounts.updateOrCreateUserFromExternalService('apple', serviceData, { profile });
+		const result = await updateOrCreateUserFromExternalService('apple', serviceData, { profile });
 
 		if (result?.userId === undefined) {
 			return {
 				type: 'apple',
-				error: new ClientSafeError(Accounts.LoginCancelledError.numericError, 'User creation failed from Apple response token'),
+				error: new LoginCancelledError('User creation failed from Apple response token'),
 			};
 		}
 
@@ -40,7 +41,9 @@ Accounts.registerLoginHandler('apple', async (loginRequest) => {
 	} catch (error: any) {
 		return {
 			type: 'apple',
-			error: new ClientSafeError(Accounts.LoginCancelledError.numericError, error.message),
+			error: new LoginCancelledError(error.message),
 		};
 	}
-});
+};
+
+registerLoginHandler('apple', appleLoginHandler);

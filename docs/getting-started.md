@@ -17,7 +17,7 @@ reload.
 |-----------|--------|-----------|
 | Node.js | `package.json` → `volta.node` (`engines.node` is the accepted range) | [Volta](https://volta.sh) picks it automatically, or `fnm`/`nvm install <version>` |
 | Yarn | `package.json` → `packageManager` | Ships via Corepack: `corepack enable` |
-| Meteor | `apps/meteor/.meteor/release` | the [installer](https://docs.meteor.com/about/install.html) |
+| Rust (`cargo`) | `packages/message-parser-napi/rust-toolchain.toml` | [rustup](https://rustup.rs); reads the pin automatically when you build |
 | Git | any recent | — |
 
 Building from source needs **16 GB of RAM or more**. **Use exactly the pinned
@@ -30,8 +30,12 @@ Check everything at once; the script reads the pins from the repo:
 ./scripts/check-deps.sh --install  # install what it can
 ```
 
-MongoDB is **not required** for the first run: Meteor starts a bundled Mongo,
-which already runs as a single-node replica set — enough for the transactions
+When `--install` sets a tool up, the script ends with the commands that put it
+on your current shell's `PATH` (under "Run in your shell before continuing").
+Run them before `yarn`.
+
+MongoDB is **not required** for the first run: `yarn dev` starts its own Mongo (downloaded on
+the first run, data in `apps/meteor/.local/db`), which runs as a single-node replica set — enough for the transactions
 and change streams the app relies on. You only need an external Mongo to mirror
 production or to inspect data with an external client (see section 5).
 
@@ -42,7 +46,7 @@ production or to inspect data with an external client (see section 5).
 ```bash
 git clone https://github.com/RocketChat/Rocket.Chat.git
 cd Rocket.Chat
-./scripts/check-deps.sh --install   # Node, Yarn and Meteor at the pinned versions
+./scripts/check-deps.sh --install   # Node and Yarn at the pinned versions, plus Rust
 yarn                                # installs all workspaces (slow the first time)
 yarn build                          # builds the workspace packages that have a build step
 ```
@@ -51,9 +55,18 @@ This is a monorepo (Yarn workspaces + Turborepo). Running `yarn` at the root
 installs `apps/*`, `packages/*` and `ee/*` at once. Do not run `yarn` inside
 subfolders.
 
-The Meteor app loads the other workspace packages from their `dist` folders, so
-`yarn build` must finish before the first start. Run it again after a pull that
+Installed files are hard links into Yarn's global store (`nmMode: hardlinks-global`), so every clone and
+worktree on the machine shares one copy of each package. Editing a file under `node_modules` edits it for
+all of them: change a dependency with `yarn patch` instead.
+
+The app uses the workspace packages that have their own build step from their `dist` folders,
+so `yarn build` must finish before the first start. Run it again after a pull that
 changes packages.
+
+`yarn build` needs the network once: `@rocket.chat/background-effects-assets` downloads the segmentation model for
+background effects in native video calls (about 250 KB) and checks it against a pinned SHA-256. The download is kept in
+`~/.cache/rocketchat-background-effects`, or in `BACKGROUND_EFFECTS_CACHE_DIR` when set, so later builds and other
+worktrees work offline.
 
 ---
 
@@ -64,7 +77,7 @@ changes packages.
 > the packages that have no `dev` script — on a fresh clone the app fails to
 > start.
 
-Run `yarn dev` inside the workspace you work in. For the Meteor app:
+Run `yarn dev` inside the workspace you work in. For the app:
 
 ```bash
 cd apps/meteor
@@ -80,42 +93,26 @@ http://localhost:3000
 On the first run the Setup Wizard asks you to create the **admin** user and the
 organization. That's it — you are running.
 
-Hot reload is active: editing files in `apps/meteor` recompiles and reloads.
+`yarn dev` runs the Rocket.Chat server and the web client together:
 
-> The first Meteor compilation is slow (several minutes). Subsequent ones use
-> the cache and are much faster.
+1. It builds the packages the app depends on (`turbo run build
+   --filter=@rocket.chat/meteor^...`). If the build fails, nothing starts.
+2. It builds the server into `dist/server`, as the production build does, and starts it
+   on `SERVER_PORT` (default `3100`). `ROOT_URL`
+   defaults to the client address, so the links that the server builds
+   (emails, OAuth callbacks) point to it.
+3. It starts Vite on `PORT` (default `3000`). Vite serves the page the server
+   renders, as in production, with the client from your working tree in it,
+   and sends the server routes (`/api`, `/websocket`, `/sockjs`, `/_oauth`,
+   `/avatar`, `/file-upload` and others) to the server.
 
-### Work on a package
+Client edits hot-reload in the browser. Server edits rebuild the changed files and
+restart the server. Ctrl+C stops Vite, the server and Mongo together.
 
-`apps/meteor` does not watch `packages/*`. When you edit a package, run
-`yarn dev` (`tsc --watch`) in that package, in a separate terminal:
-
-```bash
-cd packages/rest-typings
-yarn dev
-```
-
-Meteor picks up the new `dist` on its next reload. For a one-shot rebuild, or in
-a package without a `dev` script (`fuselage`, `ui-kit`, `message-parser` and
-others), run `yarn build` in that package instead.
-
-Recommended loop: `yarn dev` in `apps/meteor` in one terminal, and `yarn dev`
-only in the package(s) you are editing.
-
-### Vite client (`yarn dev:next`)
-
-`yarn dev:next` serves the client from Vite instead of Meteor. It has two
-modes: against a **remote server**, or against a **local Meteor server**.
-
-> The Vite client is a work in progress. Every `meteor/*` import resolves to an
-> inert shim, so a feature that still calls a Meteor client API does not work.
-> The browser console shows `[vite] <name> is not available outside the Meteor
-> build` once for each such API. Use `yarn dev` to get the full client.
-
-#### Against a remote server — client work without a local server
+### Against a remote server — client work without a local server
 
 Set `RC_SERVER_URL` to a Rocket.Chat server that already runs. Only Vite
-starts: no Meteor compilation and no Mongo. The script builds only the packages
+starts: no server build and no Mongo. The script builds only the packages
 that the client reads from `dist`, so this is the fastest way to start on
 client work.
 
@@ -125,78 +122,66 @@ client work.
 
 ```bash
 cd apps/meteor
-RC_SERVER_URL=https://my-server.example.com yarn dev:next
+RC_SERVER_URL=https://my-server.example.com yarn dev
 ```
 
-Open `http://localhost:3000`. Vite serves the client from your working tree and
-sends the server routes (`/api`, `/websocket`, `/sockjs`, `/_oauth`, `/avatar`,
-`/file-upload` and others) to the remote server. Vite rewrites the cookies of
-the server to the local address, so the login and the file downloads work.
+Vite rewrites the cookies of the server to the local address, so the login and
+the file downloads work. The page is Vite's own `index.html`, not the one the
+server renders, so the server's head injections (title, theme variables,
+custom scripts) are missing.
 
 The client runs your code, but the server runs its own version. A client change
-that needs a server change from your branch does not work in this mode — use
-the local server mode for it.
+that needs a server change from your branch does not work in this mode — run
+`yarn dev` without `RC_SERVER_URL` for it.
 
-#### Against a local Meteor server
+### Work on a package
 
-Without `RC_SERVER_URL`, the script runs the Meteor server too:
-
-```bash
-cd apps/meteor
-yarn dev:next
-```
-
-The script (`apps/meteor/vite/dev.mjs`) does three things:
-
-1. It builds the packages the app depends on (`turbo run build
-   --filter=@rocket.chat/meteor^...`). If the build fails, nothing starts.
-2. It starts Meteor on `METEOR_PORT` (default `3100`) without a client build.
-   `ROOT_URL` defaults to the Vite address, so the links that the server
-   builds (emails, OAuth callbacks) point to Vite.
-3. It starts Vite on `PORT` (default `3000`). Vite serves the client and sends
-   the server routes to Meteor.
-
-Open `http://localhost:3000` as usual. Ctrl+C stops Vite, Meteor and the
-bundled Mongo together.
-
-#### Package edits in both modes
-
-The Vite client compiles most workspace packages in `packages/` and
-`ee/packages/` from their source. An edit to one of these packages
-hot-reloads in the browser, with no `yarn dev` in the package. These rules
-apply:
+The client compiles most workspace packages in `packages/` and `ee/packages/`
+from their source. An edit to one of these packages hot-reloads in the browser,
+with no `yarn dev` in the package. These rules apply:
 
 - The client reads a few packages from `dist`, because their build does more
   than compile TypeScript. The list is in `apps/meteor/vite/workspacePackages.mjs`.
   After you edit one of them, run `yarn build` in that package.
-- The local Meteor server still loads every package from `dist`. For a change
-  that the server uses, run `yarn dev` in the package as usual.
+- The server bundle reads every workspace package from its `dist`. Under
+  `yarn dev`, an edit to the `src` of a package the server uses rebuilds that
+  package and restarts the server. `yarn build:server` on its own takes each
+  `dist` as it is, so build an edited package first.
 - Set `RC_WORKSPACE_DIST=1` to make the client read every package from `dist`.
+
+### How production serves the client
+
+In production the server serves the client itself: `yarn build:client` builds
+it into `vite/dist`, and `yarn build:ci` copies `apps/meteor/_public/` and the
+chunks in `vite/dist/bundle` into `dist/_public`, next to the server build in
+`dist/server`. See
+[features/web-client-hosting.md](features/web-client-hosting.md) for how the
+server loads it and how to serve the client from another host.
 
 ---
 
 ## 4. Environment variables
 
 Rocket.Chat is configured through environment variables. All are **optional**
-for the first run — with none set, the app boots on the bundled Mongo. A var
+for the first run — with none set, the app boots on the Mongo `yarn dev` starts. A var
 exported in your shell is picked up on the next start. The most used ones:
 
 | Var | Purpose |
 |-----|----------|
 | `PORT` | HTTP port (default `3000`) |
 | `ROOT_URL` | public URL; must match how you open it in the browser |
-| `MONGO_URL` | point at an external Mongo instead of the bundled one (see section 5) |
+| `MONGO_URL` | point at an external Mongo instead of the one `yarn dev` starts (see section 5) |
 | `ROCKETCHAT_LICENSE` | enables Enterprise (EE) features |
 
 ---
 
 ## 5. (Optional) External MongoDB
 
-The bundled Mongo already covers local dev. Set up an external one only to
+The Mongo `yarn dev` starts already covers local dev. Set up an external one only to
 mirror production or to point external tooling at the data.
 
-Rocket.Chat needs a replica set — not for the oplog (Meteor oplog tailing is
-disabled; real-time is handled by the streamer), but because transactions and
+Rocket.Chat needs a replica set — not for the oplog (real-time is handled by
+the streamer), but because transactions and
 change streams require it. A single-node replica set is enough:
 
 ```bash
@@ -208,7 +193,7 @@ docker exec rc-mongo mongosh --eval "rs.initiate()"
 ```
 
 Then point the app at it by **exporting in your shell** before `yarn dev`
-(Meteor does not load a `.env` file):
+(the server does not load a `.env` file):
 
 ```bash
 export MONGO_URL='mongodb://localhost:27017/rocketchat?replicaSet=rs0'
@@ -220,9 +205,8 @@ export MONGO_URL='mongodb://localhost:27017/rocketchat?replicaSet=rs0'
 
 | Command | What it does | When to use |
 |---------|-----------|-------------|
-| `yarn dev` (in `apps/meteor`) | Monolithic Meteor app | **default** — day-to-day development |
-| `RC_SERVER_URL=<url> yarn dev:next` (in `apps/meteor`) | Vite client against a remote server (work in progress) | client work without a local server |
-| `yarn dev:next` (in `apps/meteor`) | Meteor server + Vite client (work in progress) | client work against your own server code |
+| `yarn dev` (in `apps/meteor`) | server + Vite client | **default** — day-to-day development |
+| `RC_SERVER_URL=<url> yarn dev` (in `apps/meteor`) | Vite client against a remote server | client work without a local server |
 | `yarn ms` | Microservices mode (transporter, default TCP) | working on services (presence, ddp-streamer, authorization…) |
 | `yarn storybook` | Component Storybook on port 6006 | developing UI in isolation |
 | `yarn build` | Full monorepo build (Turbo) | validate build / local CI |
@@ -237,10 +221,14 @@ export MONGO_URL='mongodb://localhost:27017/rocketchat?replicaSet=rs0'
 | `yarn testapi` | API tests (mocha, needs a running server) |
 | `yarn test:e2e` | end-to-end (Playwright) |
 | `yarn lint` | stylelint + oxlint |
-| `yarn typecheck` | `meteor lint` + `tsc --noEmit` |
+| `yarn typecheck` | `tsc --noEmit` |
 
 From the root, `yarn testunit` and `yarn lint` run via Turbo across all
 workspaces.
+
+`yarn turbo run build typecheck` checks the types of every workspace. A package whose build runs `tsc` on its own
+`tsconfig.json` has no `typecheck` script, because the build is already that check. One that builds with a narrower
+config, such as a `tsconfig.build.json` that leaves tests and stories out, needs the script.
 
 ---
 

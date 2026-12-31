@@ -2,7 +2,7 @@ import child_process from 'child_process';
 import path from 'path';
 
 import { faker } from '@faker-js/faker';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { v2 as compose } from 'docker-compose';
 import { MongoClient } from 'mongodb';
 
@@ -16,7 +16,7 @@ import { getUserInfo } from './utils/getUserInfo';
 import { saveSettings } from './utils/saveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
 import type { BaseTest } from './utils/test';
-import { test, expect } from './utils/test';
+import { test, expect, waitForApp } from './utils/test';
 
 const KEY = 'fuselage-sessionStorage-saml_invite_token';
 
@@ -135,8 +135,17 @@ test.describe('SAML', () => {
 
 	const containerPath = path.join(__dirname, 'containers', 'saml');
 
+	const expectVisibleAfterRedirect = (locator: Locator) => waitForApp(locator, 5000);
+	const waitForIdpLogin = async (page: Page) => {
+		await page.waitForURL(/\/simplesaml\/module\.php\/core\/loginuserpass\.php/, { waitUntil: 'commit', timeout: 5000 });
+		await expectVisibleAfterRedirect(page.getByLabel('Username'));
+	};
+
 	test.beforeAll(async ({ api }) => {
-		await resetTestData({ api });
+		await Promise.all([
+			resetTestData({ api }),
+			compose.buildOne('testsamlidp_idp', { cwd: containerPath }).then(() => compose.upOne('testsamlidp_idp', { cwd: containerPath })),
+		]);
 
 		// Only one setting updated through the API to avoid refreshing the service configurations several times
 		await expect((await setSettingValueById(api, 'SAML_Custom_Default', true)).status()).toBe(200);
@@ -145,14 +154,6 @@ test.describe('SAML', () => {
 		if (constants.IS_EE) {
 			samlRoleId = await setupCustomRole(api);
 		}
-
-		await compose.buildOne('testsamlidp_idp', {
-			cwd: containerPath,
-		});
-
-		await compose.upOne('testsamlidp_idp', {
-			cwd: containerPath,
-		});
 	});
 
 	test.beforeAll(async ({ api }) => {
@@ -208,13 +209,12 @@ test.describe('SAML', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poRegistration = new Registration(page);
-
-		await poRegistration.goto();
 	});
 
-	test('Login', async ({ page, api }) => {
+	test('Log in with SAML and sign out from the IdP', async ({ page, api }) => {
+		await poRegistration.goto();
 		await test.step('expect to have SAML login button available', async () => {
-			await expect(poRegistration.btnLoginWithSaml).toBeVisible({ timeout: 10000 });
+			await waitForApp(poRegistration.btnLoginWithSaml, 10000);
 		});
 
 		await test.step('expect to have SAML login button to have the required background color', async () => {
@@ -222,17 +222,18 @@ test.describe('SAML', () => {
 		});
 
 		await test.step('expect to be redirected to the IdP for login', async () => {
-			await poRegistration.btnLoginWithSaml.click();
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
+			await waitForIdpLogin(page);
 		});
 
 		await test.step('expect to be redirected back on successful login', async () => {
 			await page.getByLabel('Username').fill('samluser1');
 			await page.getByLabel('Password').fill('password');
-			await page.locator('role=button[name="Login"]').click();
+			await page.getByRole('button', { name: 'Login', exact: true }).click({ noWaitAfter: true });
 
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit' });
+			await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
 		});
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
@@ -244,44 +245,55 @@ test.describe('SAML', () => {
 			expect(user?.emails).toBeDefined();
 			expect(user?.emails?.[0].address).toBe('samluser1@example.com');
 		});
+
+		// This should trigger a logout request from the IdP, with a redirect to our home on success
+		await page.goto('http://localhost:8080/simplesaml/saml2/idp/SingleLogoutService.php?ReturnTo=http://localhost:3000', {
+			waitUntil: 'commit',
+		});
+
+		await test.step('expect user to be logged out from Rocket.Chat', async () => {
+			await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
+			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
+			await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
+		});
 	});
 
 	const doChangeSetting = async (api: any, settingId: string, settingValue: any) => {
 		await expect((await setSettingValueById(api, settingId, settingValue)).status()).toBe(200);
 	};
 
+	const submitCredentials = async (page: Page, username: string) => {
+		await waitForIdpLogin(page);
+		await page.getByLabel('Username').fill(username);
+		await page.getByLabel('Password').fill('password');
+		await page.getByRole('button', { name: 'Login', exact: true }).click({ noWaitAfter: true });
+	};
+
 	const doLoginStep = async (page: Page, username: string, redirectUrl: string | null = '/home') => {
 		await test.step('expect successful login', async () => {
-			await poRegistration.btnLoginWithSaml.click();
-			// Redirect to Idp
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-
-			// Fill username and password
-			await page.getByLabel('Username').fill(username);
-			await page.getByLabel('Password').fill('password');
-			await page.locator('role=button[name="Login"]').click();
-
-			// Redirect back to rocket.chat
+			await submitCredentials(page, username);
 			if (redirectUrl) {
-				await expect(page).toHaveURL(redirectUrl);
-				await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+				await page.waitForURL(redirectUrl, { waitUntil: 'commit' });
+				await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
 			}
 		});
 	};
 
+	// Start at the service provider when the login screen and its redirect state are outside the scenario.
+	const startSamlLogin = async (page: Page) => {
+		await page.goto(`/_saml/authorize/test-sp/id-${faker.string.uuid()}`, { waitUntil: 'commit' });
+	};
+
+	const loginViaProvider = async (page: Page, username: string) => {
+		await startSamlLogin(page);
+		await doLoginStep(page, username);
+	};
+
 	const doLoginStepWithUsernameSelection = async (page: Page, username: string) => {
 		await test.step('expect successful login without username to show username selection screen', async () => {
-			await poRegistration.btnLoginWithSaml.click();
-			// Redirect to Idp
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-
-			// Fill username and password
-			await page.getByLabel('Username').fill(username);
-			await page.getByLabel('Password').fill('password');
-			await page.locator('role=button[name="Login"]').click();
-
-			// Should redirect to username selection screen
-			await expect(poRegistration.username).toBeVisible();
+			await startSamlLogin(page);
+			await submitCredentials(page, username);
+			await expectVisibleAfterRedirect(poRegistration.username);
 		});
 	};
 
@@ -295,7 +307,7 @@ test.describe('SAML', () => {
 			await page.getByRole('button', { name: 'User menu' }).click();
 			await page.getByRole('menu', { name: 'User menu' }).getByRole('menuitemcheckbox', { name: 'Logout' }).click();
 
-			await expect(page).toHaveURL('/home');
+			await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
 			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 		});
 	};
@@ -304,56 +316,37 @@ test.describe('SAML', () => {
 		await test.step('expect user to be logged out from Rocket.Chat', async () => {
 			// The logout response echoes back the RelayState from the request (per the SAML spec), so the browser
 			// lands on the IdP after SLO instead of returning here; navigate back to confirm the session ended.
-			await poRegistration.goto();
+			await page.goto('/home', { waitUntil: 'commit' });
+			await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
+			await expect(page.getByRole('main')).toBeVisible();
 			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
-			await expect(poRegistration.btnLoginWithSaml).toBeVisible();
 		});
 	};
 
-	test('Logout - Rocket.Chat only', async ({ page, api }) => {
+	test('Local logout preserves the IdP session until single sign-out', async ({ page, api }) => {
 		await test.step('Configure logout to only logout from Rocket.Chat', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_logout_behaviour', 'Local')).status()).toBe(200);
 		});
 
-		await poRegistration.goto();
-		await doLoginStep(page, 'samluser1');
+		await loginViaProvider(page, 'samluser1');
 		await doLogoutStep(page);
 
-		await test.step('expect IdP to redirect back automatically on new login request', async () => {
-			await poRegistration.btnLoginWithSaml.click();
-
-			await expect(page).toHaveURL('/home');
-		});
-	});
-
-	test('Logout - Single Sign Out', async ({ page, api }) => {
 		await test.step('Configure logout to terminate SAML session', async () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_logout_behaviour', 'SAML')).status()).toBe(200);
 		});
 
-		await poRegistration.goto();
-		await doLoginStep(page, 'samluser1');
+		await test.step('expect IdP to redirect back automatically on new login request', async () => {
+			await poRegistration.btnLoginWithSaml.click();
+			await page.waitForURL('/home', { waitUntil: 'commit' });
+			await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
+		});
+
 		await doLogoutStep(page);
 
 		await test.step('expect IdP to show login form on new login request', async () => {
-			await poRegistration.btnLoginWithSaml.click();
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 
-			await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-			await expect(page.getByLabel('Username')).toBeVisible();
-		});
-	});
-
-	test('Logout - From IdP', async ({ page }) => {
-		await poRegistration.goto();
-		await doLoginStep(page, 'samluser1');
-
-		// This should trigger a logout request from the IdP, with a redirect to our home on success
-		await page.goto('http://localhost:8080/simplesaml/saml2/idp/SingleLogoutService.php?ReturnTo=http://localhost:3000');
-
-		await test.step('expect user to be logged out from Rocket.Chat', async () => {
-			await expect(page).toHaveURL('/home');
-			await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
-			await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+			await waitForIdpLogin(page);
 		});
 	});
 
@@ -362,7 +355,7 @@ test.describe('SAML', () => {
 			await expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'EMail')).status()).toBe(200);
 		});
 
-		await doLoginStep(page, 'samluser2');
+		await loginViaProvider(page, 'samluser2');
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
 			const user = await getUserInfo(api, 'samluser2');
@@ -378,11 +371,15 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Email with Name Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by email', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'EMail')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'EMail' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
-		await doLoginStep(page, 'samluser2');
+		await loginViaProvider(page, 'samluser2');
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
 			const user = await getUserInfo(api, 'samluser2');
@@ -398,12 +395,16 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_mail_overwrite', false)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: false },
+					{ _id: 'SAML_Custom_Default_mail_overwrite', value: false },
+				]),
+			).toBeOK();
 		});
 
-		await doLoginStep(page, 'samluser3');
+		await loginViaProvider(page, 'samluser3');
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
 			const user = await getUserInfo(api, 'user_for_saml_merge2');
@@ -419,12 +420,16 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username with Email Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', false)).status()).toBe(200);
-			expect((await setSettingValueById(api, 'SAML_Custom_Default_mail_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: false },
+					{ _id: 'SAML_Custom_Default_mail_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
-		await doLoginStep(page, 'samluser3');
+		await loginViaProvider(page, 'samluser3');
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
 			const user = await getUserInfo(api, 'user_for_saml_merge2');
@@ -440,11 +445,15 @@ test.describe('SAML', () => {
 
 	test('User Merge - By Username with Name Override', async ({ page, api }) => {
 		await test.step('Configure SAML to identify users by username', async () => {
-			await expect((await setSettingValueById(api, 'SAML_Custom_Default_immutable_property', 'Username')).status()).toBe(200);
-			await expect((await setSettingValueById(api, 'SAML_Custom_Default_name_overwrite', true)).status()).toBe(200);
+			await expect(
+				await saveSettings(api, [
+					{ _id: 'SAML_Custom_Default_immutable_property', value: 'Username' },
+					{ _id: 'SAML_Custom_Default_name_overwrite', value: true },
+				]),
+			).toBeOK();
 		});
 
-		await doLoginStep(page, 'samluser3');
+		await loginViaProvider(page, 'samluser3');
 
 		await test.step('expect user data to have been mapped to the correct fields', async () => {
 			const user = await getUserInfo(api, 'user_for_saml_merge2');
@@ -458,8 +467,42 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test('User Mapping - Custom Role', async ({ page, api }) => {
+	test('Redirect parallel logins to the invited group and to home without an invite', async ({ page, browser }) => {
+		const page2 = await browser.newPage();
+		const poRegistration2 = new Registration(page2);
+
+		await Promise.all([poRegistration2.goto(), poRegistration.gotoInvite(inviteId)]);
+		await expect(page2).toHaveURL('/home');
+		await page.getByRole('link', { name: 'Back to login' }).click();
+
+		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
+		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
+
+		await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
+		await expect(page2.getByRole('button', { name: 'User menu' })).not.toBeVisible();
+		await expectVisibleAfterRedirect(poRegistration2.btnLoginWithSaml);
+		await Promise.all([poRegistration.btnLoginWithSaml.click(), poRegistration2.btnLoginWithSaml.click()]);
+
+		await Promise.all([doLoginStep(page, 'samluser1', null), doLoginStep(page2, 'samluser2')]);
+		await page.waitForURL(`/group/${targetInviteGroupName}`, { waitUntil: 'commit', timeout: 5000 });
+
+		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
+		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
+
+		await page2.close();
+	});
+
+	test('Clear an unused invite and apply the custom role on login', async ({ page, api }) => {
+		await poRegistration.gotoInvite(inviteId);
+		await page.getByRole('link', { name: 'Back to login' }).click();
+
+		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
+
+		await poRegistration.goto();
+		await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 		await doLoginStep(page, 'samluser4');
+
+		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
 
 		await test.step('expect users role to have been mapped correctly', async () => {
 			const user = await getUserInfo(api, 'samluser4');
@@ -475,79 +518,6 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test('Redirect to a specific group after login when using a valid invite link', async ({ page }) => {
-		await poRegistration.gotoInvite(inviteId);
-		await page.getByRole('link', { name: 'Back to login' }).click();
-
-		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
-
-		await doLoginStep(page, 'samluser1', null);
-
-		await test.step('expect to be redirected to the invited room after succesful login', async () => {
-			await expect(page).toHaveURL(`/group/${targetInviteGroupName}`);
-			expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
-		});
-	});
-
-	test('Remove invite token from session storage if invite is not used', async ({ page }) => {
-		await poRegistration.gotoInvite(inviteId);
-		await page.getByRole('link', { name: 'Back to login' }).click();
-
-		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
-
-		await poRegistration.goto();
-		await doLoginStep(page, 'samluser2');
-
-		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
-	});
-
-	test('Redirect to home after login when no redirectUrl is provided', async ({ page }) => {
-		await doLoginStep(page, 'samluser2');
-
-		await test.step('expect to be redirected to the homepage after succesful login', async () => {
-			await expect(page).toHaveURL('/home');
-		});
-	});
-
-	test('Respect redirectUrl on multiple parallel logins', async ({ page, browser }) => {
-		const page2 = await browser.newPage();
-		const poRegistration2 = new Registration(page2);
-
-		await poRegistration2.goto();
-		await expect(page2).toHaveURL('/home');
-
-		await poRegistration.gotoInvite(inviteId);
-		await page.getByRole('link', { name: 'Back to login' }).click();
-
-		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual(JSON.stringify(inviteId));
-		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
-
-		await expect(poRegistration.btnLoginWithSaml).toBeVisible();
-		await poRegistration.btnLoginWithSaml.click();
-		await expect(page).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-
-		await expect(page2.getByRole('button', { name: 'User menu' })).not.toBeVisible();
-		await expect(poRegistration2.btnLoginWithSaml).toBeVisible();
-		await poRegistration2.btnLoginWithSaml.click();
-		await expect(page2).toHaveURL(/.*\/simplesaml\/module.php\/core\/loginuserpass.php.*/);
-
-		await page.getByLabel('Username').fill('samluser1');
-		await page.getByLabel('Password').fill('password');
-		await page.locator('role=button[name="Login"]').click();
-
-		await page2.getByLabel('Username').fill('samluser2');
-		await page2.getByLabel('Password').fill('password');
-		await page2.locator('role=button[name="Login"]').click();
-
-		await expect(page).toHaveURL(`/group/${targetInviteGroupName}`);
-		await expect(page2).toHaveURL('/home');
-
-		expect(await page.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
-		expect(await page2.evaluate((key) => sessionStorage.getItem(key), KEY)).toEqual('null');
-
-		await page2.close();
-	});
-
 	test('Login - User without username can set initial username during first login', async ({ page, api }) => {
 		await doLoginStepWithUsernameSelection(page, 'samlusernoname2');
 
@@ -557,8 +527,8 @@ test.describe('SAML', () => {
 		});
 
 		await test.step('expect to be redirected to the homepage after succesful login', async () => {
-			await expect(page).toHaveURL('/home');
-			await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+			await page.waitForURL('/home', { waitUntil: 'commit' });
+			await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
 		});
 
 		await test.step('expect user data to have been created with custom username', async () => {
@@ -590,8 +560,8 @@ test.describe('SAML', () => {
 			});
 
 			await test.step('expect to be redirected to the homepage after succesful login', async () => {
-				await expect(page).toHaveURL('/home');
-				await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+				await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
+				await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
 			});
 
 			await test.step('expect user data to have been created with the custom username', async () => {
@@ -622,36 +592,21 @@ test.describe('SAML', () => {
 				await doChangeSetting(api, 'SAML_Custom_Default_validate_logout_request_signature', true);
 			});
 
-			test('Reject Invalid Signature on Logout Request', async ({ page }) => {
-				await poRegistration.goto();
-				await doLoginStep(page, 'samluser1');
+			test('reject invalid and missing signatures before accepting a signed logout', async ({ page }) => {
+				await loginViaProvider(page, 'samluser1');
 
-				await page.goto(`${logoutRequest}&Signature=invalid`);
+				for (const [kind, url] of [
+					['invalid', `${logoutRequest}&Signature=invalid`],
+					['missing', logoutRequest],
+				]) {
+					await test.step(`reject a logout request with a ${kind} signature`, async () => {
+						await page.goto(url, { waitUntil: 'commit' });
+						await page.waitForURL('/home', { waitUntil: 'commit', timeout: 5000 });
+						await expectVisibleAfterRedirect(page.getByRole('button', { name: 'User menu' }));
+					});
+				}
 
-				await test.step('expect to be redirected back to rocket.chat without being logged out', async () => {
-					await expect(page).toHaveURL('/home');
-					await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
-				});
-			});
-
-			test('Reject Missing Signature on Logout Request', async ({ page }) => {
-				await poRegistration.goto();
-				await doLoginStep(page, 'samluser1');
-
-				await page.goto(logoutRequest);
-
-				await test.step('expect to be redirected back to rocket.chat without being logged out', async () => {
-					await expect(page).toHaveURL('/home');
-					await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
-				});
-			});
-
-			test('Accept Valid Signature on Logout Request', async ({ page }) => {
-				await poRegistration.goto();
-				await doLoginStep(page, 'samluser1');
-
-				await page.goto(`${logoutRequest}&Signature=${logoutRequestSignature}`);
-
+				await page.goto(`${logoutRequest}&Signature=${logoutRequestSignature}`, { waitUntil: 'commit' });
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
 		});
@@ -662,19 +617,17 @@ test.describe('SAML', () => {
 			});
 
 			test('Ignore Invalid Signature on Logout Request', async ({ page }) => {
-				await poRegistration.goto();
-				await doLoginStep(page, 'samluser1');
+				await loginViaProvider(page, 'samluser1');
 
-				await page.goto(`${logoutRequest}&Signature=invalid`);
+				await page.goto(`${logoutRequest}&Signature=invalid`, { waitUntil: 'commit' });
 
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
 
 			test('Ignore Missing Signature on Logout Request', async ({ page }) => {
-				await poRegistration.goto();
-				await doLoginStep(page, 'samluser1');
+				await loginViaProvider(page, 'samluser1');
 
-				await page.goto(logoutRequest);
+				await page.goto(logoutRequest, { waitUntil: 'commit' });
 
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
@@ -691,10 +644,15 @@ test.describe('SAML', () => {
 		// Test different variations of the Immutable Property setting
 	});
 
-	test('Login - User without name', async ({ page, api }) => {
-		await test.step('expect user name to fallback to username when displayName is not provided', async () => {
-			await doLoginStep(page, 'samluser5');
+	test('Login - User without name', async ({ page, browser, api }) => {
+		const withDisplayName = await browser.newPage();
+		try {
+			await Promise.all([loginViaProvider(page, 'samluser5'), loginViaProvider(withDisplayName, 'samluser6')]);
+		} finally {
+			await withDisplayName.close();
+		}
 
+		await test.step('expect user name to fallback to username when displayName is not provided', async () => {
 			const user = await getUserInfo(api, 'samluser5');
 
 			expect(user).toBeDefined();
@@ -707,8 +665,6 @@ test.describe('SAML', () => {
 		});
 
 		await test.step('expect user name to fallback to displayName when provided', async () => {
-			await doLoginStep(page, 'samluser6');
-
 			const user = await getUserInfo(api, 'samluser6');
 
 			expect(user).toBeDefined();
@@ -720,14 +676,14 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test('Login - User with channels attribute', async ({ page, api }) => {
+	test('Login - User with channels attribute', async ({ page, browser, api }) => {
 		autoCreatedChannel = 'saml-channel-2';
 
 		await test.step('Configure SAML to enable channels attribute updates', async () => {
 			expect((await setSettingValueById(api, 'SAML_Custom_Default_channels_update', true)).status()).toBe(200);
 		});
 
-		await doLoginStep(page, 'samluser7');
+		await loginViaProvider(page, 'samluser7');
 
 		await test.step('expect user data to have been mapped correctly', async () => {
 			const user = await getUserInfo(api, 'samluser7');
@@ -763,9 +719,12 @@ test.describe('SAML', () => {
 			expect(autoCreatedMembers.some((member: { username: string }) => member.username === 'samluser7')).toBe(true);
 		});
 
-		await doLogoutStep(page);
-
-		await doLoginStep(page, 'samluser1');
+		const withoutChannels = await browser.newPage();
+		try {
+			await Promise.all([doLogoutStep(page), loginViaProvider(withoutChannels, 'samluser1')]);
+		} finally {
+			await withoutChannels.close();
+		}
 
 		await test.step('expect user without channels attribute to not be added to existing channel', async () => {
 			const existingChannelMembersResponse = await api.get(`/channels.members?roomName=${targetChannel}`);
@@ -805,6 +764,7 @@ test.describe('SAML', () => {
 			await expect(page).toHaveURL(/loginClient=desktop/);
 
 			// Passing null skips the logged-in assertions, since the browser must not get a session here.
+			await poRegistration.btnLoginWithSaml.click({ noWaitAfter: true });
 			await doLoginStep(page, 'samluser1', null);
 
 			let credentialToken: string | null = null;
@@ -812,7 +772,7 @@ test.describe('SAML', () => {
 			await test.step('expect to land on the SAML handoff route carrying the credential token', async () => {
 				// SAMLLoginRoute redirects to rocketchat://auth from here. The browser has no handler for that
 				// scheme, so the page stays put and we can inspect exactly what would have been handed over.
-				await expect(page).toHaveURL(/\/saml\/[^?]+\?.*loginClient=desktop/);
+				await page.waitForURL(/\/saml\/[^?]+\?.*loginClient=desktop/, { waitUntil: 'commit', timeout: 5000 });
 
 				credentialToken = new URL(page.url()).searchParams.get('saml_idp_credentialToken');
 				expect(credentialToken).toBeTruthy();
@@ -827,11 +787,11 @@ test.describe('SAML', () => {
 			});
 
 			await test.step('expect the browser to remain unauthenticated', async () => {
-				await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+				await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 
 				// Reload to prove no session was persisted for this browser.
 				await poRegistration.goto();
-				await expect(poRegistration.btnLoginWithSaml).toBeVisible();
+				await expectVisibleAfterRedirect(poRegistration.btnLoginWithSaml);
 				await expect(page.getByRole('button', { name: 'User menu' })).not.toBeVisible();
 			});
 		});

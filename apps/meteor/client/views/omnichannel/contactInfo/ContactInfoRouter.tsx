@@ -1,9 +1,9 @@
 import { useRoute, useRouteParameter, useRoomToolbox } from '@rocket.chat/ui-contexts';
 
+import { useOmnichannelRoom } from '../../room/contexts/RoomContext';
 import ContactInfo from './ContactInfo';
 import ContactInfoError from './ContactInfoError';
 import EditContactInfoWithData from './EditContactInfoWithData';
-import { useOmnichannelRoom } from '../../room/contexts/RoomContext';
 
 const ContactInfoRouter = () => {
 	const room = useOmnichannelRoom();

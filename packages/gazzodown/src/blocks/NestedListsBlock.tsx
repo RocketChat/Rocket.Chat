@@ -1,31 +1,19 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
+import { createContext } from 'react';
 
 import Markup from '../Markup';
 
-// The message body strips list indentation and gives every `ul li` a bullet, so nested lists win both back here.
-const nestedListsStyle = css`
-	padding-inline-start: 1.25rem;
-
-	&& > ul,
-	&& > ol {
-		padding-block: 0;
-	}
-
-	&& ol > li::before {
-		content: attr(value) '.';
-	}
-`;
+/** Tells the lists rendered inside an item that they are nested in it. */
+export const NestedListContext = createContext(false);
 
 type NestedListsBlockProps = {
 	lists: MessageParser.NestedList[];
 };
 
 const NestedListsBlock = ({ lists }: NestedListsBlockProps) => (
-	<Box className={nestedListsStyle}>
+	<NestedListContext.Provider value>
 		<Markup tokens={lists} />
-	</Box>
+	</NestedListContext.Provider>
 );
 
 export default NestedListsBlock;

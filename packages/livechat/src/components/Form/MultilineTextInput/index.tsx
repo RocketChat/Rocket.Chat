@@ -1,8 +1,8 @@
 import type { Ref, JSX as JSXInternal } from 'preact';
 import type { TargetedEvent } from 'preact/compat';
 
-import styles from './styles.scss';
 import { createClassName } from '../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type MultilineTextInputProps = {
 	rows?: number;

@@ -1,14 +1,15 @@
-import { composeStories } from '@storybook/react-webpack5';
+import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { createRef } from 'react';
+import { createRef, Profiler } from 'react';
 
 import {
 	Item,
 	ItemActions,
 	ItemContent,
 	ItemDescription,
+	ItemDisclosure,
 	ItemDivider,
 	ItemGroup,
 	ItemGroupHeader,
@@ -20,8 +21,8 @@ import {
 	ItemSkeleton,
 	ItemTitle,
 } from '.';
-import * as stories from './Item.stories';
 import { render } from '../../testing';
+import * as stories from './Item.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -94,6 +95,12 @@ describe('Item', () => {
 		expect(screen.getByTestId('item')).toHaveClass('rcx-item--clickable');
 	});
 
+	it('aligns slots to the start and shows the hover surface on request', () => {
+		render(<Item align='start' hoverable data-testid='item' />);
+
+		expect(screen.getByTestId('item')).toHaveClass('rcx-item--align-start', 'rcx-item--hoverable');
+	});
+
 	it('ignores clicks while disabled', async () => {
 		const onClick = jest.fn();
 		render(
@@ -114,6 +121,99 @@ describe('Item', () => {
 		expect(item).not.toHaveAttribute('role');
 		expect(item).not.toHaveAttribute('aria-selected');
 		expect(item).not.toHaveAttribute('aria-disabled');
+	});
+
+	it('is labelled by its titles as a menu item', () => {
+		render(
+			<Item role='menuitem' data-testid='item'>
+				<ItemContent>
+					<ItemTitle id='title'>Title</ItemTitle>
+				</ItemContent>
+			</Item>,
+		);
+
+		expect(screen.getByTestId('item')).toHaveAttribute('aria-labelledby', 'title');
+	});
+
+	it('renders once on mount when it is not a menu item', () => {
+		const onRender = jest.fn();
+
+		render(
+			<Profiler id='item' onRender={onRender}>
+				<Item>
+					<ItemContent>
+						<ItemTitle>Title</ItemTitle>
+					</ItemContent>
+				</Item>
+			</Profiler>,
+		);
+
+		expect(onRender).toHaveBeenCalledTimes(1);
+	});
+
+	it('renders once on mount without a labelled icon', () => {
+		const onRender = jest.fn();
+
+		render(
+			<Profiler id='item' onRender={onRender}>
+				<Item>
+					<ItemIcon />
+					<ItemTitle>
+						<ItemLink href='#kenji'>Kenji Takahashi</ItemLink>
+					</ItemTitle>
+				</Item>
+			</Profiler>,
+		);
+
+		expect(onRender).toHaveBeenCalledTimes(1);
+	});
+
+	it('references only ids that exist, and keeps ids unique, with two labelled icons', () => {
+		const { container } = render(
+			<Item role='menuitem'>
+				<ItemIcon label='Away' />
+				<ItemIcon label='Raised hand' />
+				<ItemContent>
+					<ItemTitle>Title</ItemTitle>
+					<ItemTitle>
+						<ItemLink href='#kenji'>Kenji</ItemLink>
+					</ItemTitle>
+				</ItemContent>
+			</Item>,
+		);
+
+		// oxlint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the invariant covers every id in the tree, which no query can enumerate
+		const ids = Array.from(container.querySelectorAll('[id]')).map((element) => element.id);
+		expect(new Set(ids).size).toBe(ids.length);
+
+		// oxlint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the invariant covers every id reference in the tree, which no query can enumerate
+		container.querySelectorAll('[aria-describedby], [aria-labelledby]').forEach((element) => {
+			const refs = `${element.getAttribute('aria-describedby') ?? ''} ${element.getAttribute('aria-labelledby') ?? ''}`
+				.split(' ')
+				.filter(Boolean);
+			// oxlint-disable-next-line testing-library/no-container, testing-library/no-node-access -- resolves a raw id reference, which no query can look up
+			refs.forEach((id) => expect(container.querySelector(`[id="${CSS.escape(id)}"]`)).not.toBeNull());
+		});
+	});
+
+	it('describes a menu item by an icon that has its own id', () => {
+		render(
+			<Item role='menuitem' data-testid='item'>
+				<ItemIcon id='own-icon' label='Selected' />
+				<ItemTitle>Title</ItemTitle>
+			</Item>,
+		);
+
+		expect(screen.getByTestId('item')).toHaveAttribute('aria-describedby', 'own-icon');
+	});
+
+	it.each([
+		[{ multiline: true }, 'rcx-item--multiline'],
+		[{ interactive: true }, 'rcx-item--interactive'],
+	])('maps %o to the %s modifier', (props, className) => {
+		render(<Item {...props} data-testid='item' />);
+
+		expect(screen.getByTestId('item')).toHaveClass(className);
 	});
 });
 
@@ -235,6 +335,63 @@ describe('ItemGroup', () => {
 
 		expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
 	});
+
+	it('marks nested groups with their depth, capped at 4, and inherits the density unless it sets its own', () => {
+		render(
+			<ItemGroup data-testid='depth-0' density='extended' guide>
+				<ItemGroup data-testid='depth-1' guide>
+					<ItemGroup>
+						<ItemGroup>
+							<ItemGroup data-testid='depth-4'>
+								<ItemGroup data-testid='depth-5' density='compact' />
+							</ItemGroup>
+						</ItemGroup>
+					</ItemGroup>
+				</ItemGroup>
+			</ItemGroup>,
+		);
+
+		const root = screen.getByTestId('depth-0');
+		expect(root.className).not.toMatch(/--depth-/);
+		expect(root).not.toHaveClass('rcx-item-group--guide');
+		expect(screen.getByTestId('depth-1')).toHaveClass('rcx-item-group--depth-1', 'rcx-item-group--extended', 'rcx-item-group--guide');
+		expect(screen.getByTestId('depth-4')).toHaveClass('rcx-item-group--depth-4');
+		expect(screen.getByTestId('depth-5')).toHaveClass('rcx-item-group--depth-4');
+		expect(screen.getByTestId('depth-5')).not.toHaveClass('rcx-item-group--extended');
+	});
+});
+
+describe('ItemDisclosure', () => {
+	it('toggles without pressing the row it leads', async () => {
+		const onRowPress = jest.fn();
+		const onToggle = jest.fn();
+		render(
+			<Item onPress={onRowPress}>
+				<ItemDisclosure expanded={false} label='Engineering rooms' onPress={onToggle} />
+			</Item>,
+		);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Engineering rooms' }));
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+		expect(onRowPress).not.toHaveBeenCalled();
+	});
+
+	it('keeps its column on the rows of the group that have none', () => {
+		render(
+			<ItemGroup>
+				<Item data-testid='parent'>
+					<ItemDisclosure expanded label='Engineering rooms' />
+				</Item>
+				<Item data-testid='leaf' />
+			</ItemGroup>,
+		);
+
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
+		expect(screen.getByTestId('parent').firstElementChild).toBe(screen.getByRole('button', { name: 'Engineering rooms' }));
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
+		expect(screen.getByTestId('leaf').firstElementChild).toHaveClass('rcx-item__disclosure-spacer');
+	});
 });
 
 describe('ItemGroupHeader', () => {
@@ -273,6 +430,7 @@ describe('ItemActions', () => {
 
 		const actions = screen.getByTestId('actions');
 		expect(actions).toHaveClass('rcx-item__actions--reveal-hover');
+		// oxlint-disable-next-line testing-library/no-node-access -- the inner wrapper has no role, label or text of its own
 		expect(actions.firstElementChild).toHaveClass('rcx-item__actions-inner');
 	});
 
@@ -302,6 +460,38 @@ describe('ItemDescription', () => {
 
 		expect(screen.getByText('@kenji').tagName).toBe('SPAN');
 		expect(screen.getByText('@kenji')).toHaveClass('rcx-item__description--inline');
+	});
+});
+
+describe('ItemTitle and ItemDescription text', () => {
+	it('truncate by default and wrap when `truncate` is false', () => {
+		render(
+			<Item>
+				<ItemContent>
+					<ItemTitle>Name</ItemTitle>
+					<ItemDescription>Status</ItemDescription>
+					<ItemTitle truncate={false}>Long name</ItemTitle>
+					<ItemDescription truncate={false}>Long status</ItemDescription>
+				</ItemContent>
+			</Item>,
+		);
+
+		expect(screen.getByText('Name')).not.toHaveClass('rcx-item__title--wrap');
+		expect(screen.getByText('Status')).not.toHaveClass('rcx-item__description--wrap');
+		expect(screen.getByText('Long name')).toHaveClass('rcx-item__title--wrap');
+		expect(screen.getByText('Long status')).toHaveClass('rcx-item__description--wrap');
+	});
+
+	it('uses the title text size for a `large` description', () => {
+		render(
+			<>
+				<ItemDescription>Away</ItemDescription>
+				<ItemDescription size='large'>Busy</ItemDescription>
+			</>,
+		);
+
+		expect(screen.getByText('Away')).not.toHaveClass('rcx-item__description--large');
+		expect(screen.getByText('Busy')).toHaveClass('rcx-item__description--large');
 	});
 });
 
@@ -346,15 +536,18 @@ describe('ItemSkeleton', () => {
 	it('adds a description line and stays hidden from assistive technology', () => {
 		const { container } = render(<ItemSkeleton mediaSize='x36' description />);
 
+		// oxlint-disable-next-line testing-library/no-node-access -- the skeleton root is a plain div with no role, label or text
 		const item = container.firstElementChild;
 		expect(item).toHaveClass('rcx-item');
 		expect(item).toHaveAttribute('aria-hidden', 'true');
+		// oxlint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the skeleton bars have no role, label or text
 		expect(container.querySelectorAll('.rcx-skeleton')).toHaveLength(3);
 	});
 
 	it('shows one text line by default', () => {
 		const { container } = render(<ItemSkeleton />);
 
+		// oxlint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the skeleton bars have no role, label or text
 		expect(container.querySelectorAll('.rcx-skeleton')).toHaveLength(2);
 	});
 });
@@ -364,5 +557,21 @@ describe('ItemContent', () => {
 		render(<ItemContent data-testid='content' />);
 
 		expect(screen.getByTestId('content')).toHaveClass('rcx-item__content');
+	});
+});
+
+describe('Sub-items stories', () => {
+	const { SubItems } = composeStories(stories);
+
+	it('hides a sub-list when its disclosure is toggled', async () => {
+		render(<SubItems />);
+
+		const toggle = screen.getByRole('button', { name: 'Engineering sub-items' });
+		expect(screen.getByRole('list', { name: 'Engineering sub-items' })).toBeInTheDocument();
+
+		await userEvent.click(toggle);
+
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('list', { name: 'Engineering sub-items' })).not.toBeInTheDocument();
 	});
 });

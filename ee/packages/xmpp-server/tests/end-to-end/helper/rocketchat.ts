@@ -4,8 +4,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 
-import type { Cleanup } from './cleanup';
-import { DUPLICATE_SETTLE_MS, config, federationPolling, uniqueSuffix } from './config';
 import { api, apiUrl } from '../../../../../../apps/meteor/tests/data/api-data';
 import { sendMessage as sendMessageViaRest } from '../../../../../../apps/meteor/tests/data/messages.helper';
 import { retry } from '../../../../../../apps/meteor/tests/data/retry';
@@ -14,7 +12,11 @@ import { adminPassword, adminUsername, password } from '../../../../../../apps/m
 import { createUser, deleteUser, findUserByUsername, getRequestConfig } from '../../../../../../apps/meteor/tests/data/users.helper';
 import type { IRequestConfig } from '../../../../../../apps/meteor/tests/data/users.helper';
 import { DDPListener } from '../../../../federation-matrix/tests/helper/ddp-listener';
+import type { UserActivity } from '../../../../federation-matrix/tests/helper/ddp-listener';
+import { escapeLocalpart } from '../../../src/jid/escaping';
 import { isDomainAllowed } from '../../../src/jid/normalize';
+import type { Cleanup } from './cleanup';
+import { DUPLICATE_SETTLE_MS, config, federationPolling, uniqueSuffix } from './config';
 
 type Endpoint = Parameters<typeof api>[0];
 
@@ -61,6 +63,9 @@ export const setSetting = (rc: Pick<RocketChat, 'admin'>, id: string, value: unk
 		{ value },
 		{ 'x-2fa-code': crypto.createHash('sha256').update(adminPassword).digest('hex'), 'x-2fa-method': 'password' },
 	);
+
+/** A `UTF8_User_Names_Validation` that lets usernames hold `@` and `'`, as SAML, LDAP or an admin can. */
+export const WIDENED_USERNAMES = "[0-9a-zA-Z-_.@']+";
 
 /** Changes a setting for the rest of the suite and queues the original value for restoring. */
 export async function overrideSetting(rc: RocketChat, id: string, value: unknown): Promise<void> {
@@ -121,11 +126,16 @@ export async function createLocalUser(
 	rc: RocketChat,
 	label: string,
 	username = `xe2e-${label}-${uniqueSuffix()}`,
-	email?: string,
+	profile: { email?: string; name?: string } = {},
 ): Promise<LocalUser> {
-	const user = await createUser({ username, ...(email && { email }), joinDefaultChannels: false }, rc.admin);
+	const user = await createUser({ username, ...profile, joinDefaultChannels: false }, rc.admin);
 	rc.cleanup.add(() => deleteUser(user, { confirmRelinquish: true }, rc.admin));
-	return { _id: user._id, username, jid: `${username}@${rc.domain}`, config: await getRequestConfig(apiUrl, username, password) };
+	return {
+		_id: user._id,
+		username,
+		jid: `${escapeLocalpart(username)}@${rc.domain}`,
+		config: await getRequestConfig(apiUrl, username, password),
+	};
 }
 
 /** Keeps a DDP session open for the user: without one their connection status stays offline, masking any status they pick. */
@@ -133,9 +143,55 @@ export async function connectSession(rc: RocketChat, user: LocalUser): Promise<v
 	const session = new DDPListener(config.ddpUrl, user.config);
 	rc.cleanup.add(() => session.disconnect());
 	await session.connect();
+	await retry(
+		`${user.username} online`,
+		async () => {
+			const status = (await findUser(rc, user.username))?.status;
+			assert.equal(status, 'online', `${user.username} is ${status}: is XMPP_E2E_RC_DDP_URL the server that tracks presence?`);
+		},
+		federationPolling,
+	);
 }
 
 export const findUser = (rc: RocketChat, username: string) => findUserByUsername(username, rc.admin);
+
+const activitySessions = new WeakMap<LocalUser, Promise<DDPListener>>();
+
+/** The user's DDP session for room activity, opened on first use and closed on cleanup. */
+function activitySessionOf(rc: RocketChat, user: LocalUser): Promise<DDPListener> {
+	let session = activitySessions.get(user);
+	if (!session) {
+		const listener = new DDPListener(config.ddpUrl, user.config);
+		rc.cleanup.add(() => listener.disconnect());
+		session = listener.connect().then(() => listener);
+		activitySessions.set(user, session);
+	}
+	return session;
+}
+
+/** The name the activity stream shows a user under, which a typing report must carry. */
+export async function shownNameOf(rc: RocketChat, username: string): Promise<string> {
+	if (!(await getSetting<boolean>(rc, 'UI_Use_Real_Name'))) {
+		return username;
+	}
+	return (await findUser(rc, username))?.name ?? username;
+}
+
+/** Reports the user typing in a room, or no longer typing, as their Rocket.Chat client does. */
+export async function reportTyping(rc: RocketChat, user: LocalUser, roomId: string, typing: boolean): Promise<void> {
+	const [session, shownName] = await Promise.all([activitySessionOf(rc, user), shownNameOf(rc, user.username)]);
+	await session.publishUserActivity(roomId, shownName, typing ? ['user-typing'] : []);
+}
+
+/** Starts recording who a client of `viewer` would show typing in that room alone; the returned function reads the record. */
+export async function observeTyping(rc: RocketChat, viewer: LocalUser, roomId: string): Promise<() => UserActivity[]> {
+	// A session of its own, so that the record holds this room's activity and each report once
+	const listener = new DDPListener(config.ddpUrl, viewer.config);
+	rc.cleanup.add(() => listener.disconnect());
+	await listener.connect();
+	listener.observeUserActivity(roomId);
+	return () => listener.getUserActivities();
+}
 
 /** Deletes, on cleanup, the local record Rocket.Chat materializes for a remote JID. */
 export function forgetRemoteUserOnCleanup(rc: RocketChat, username: string): void {
