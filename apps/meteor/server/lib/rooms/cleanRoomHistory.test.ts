@@ -8,6 +8,8 @@ const modelsMock = {
 	Messages: {
 		findFilesByRoomIdPinnedTimestampAndUsers: sinon.stub(),
 		findByIdPinnedTimestampLimitAndUsers: sinon.stub(),
+		findByRoomIdAndMessageIds: sinon.stub(),
+		findDiscussionByRoomIdPinnedTimestampAndUsers: sinon.stub(),
 		removeByIdPinnedTimestampLimitAndUsers: sinon.stub(),
 		findThreadsByRoomIdPinnedTimestampAndUsers: sinon.stub(),
 		getLastVisibleUserMessageSentByRoomId: sinon.stub(),
@@ -31,6 +33,7 @@ const modelsMock = {
 
 const broadcastMock = sinon.stub();
 const deleteUploadMock = sinon.stub();
+const deleteRoomMock = sinon.stub();
 const notifyOnSubscriptionChangedByIdMock = sinon.stub();
 const notifyOnMessageChangeMock = sinon.stub();
 
@@ -48,7 +51,7 @@ const cursorOf = (docs: unknown[]) => ({
 describe('cleanRoomHistory', () => {
 	before(async () => {
 		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastMock } } });
-		mock.module('./deleteRoom', { exports: { deleteRoom: sinon.stub() } });
+		mock.module('./deleteRoom', { exports: { deleteRoom: deleteRoomMock } });
 		mock.module('../media/file-upload', { exports: { FileUpload: { getStore: () => ({ deleteById: deleteUploadMock }) } } });
 		mock.module('../notifyListener', {
 			exports: {
@@ -80,12 +83,15 @@ describe('cleanRoomHistory', () => {
 			modelsMock.ReadReceiptsArchive.removeByMessageIds,
 			broadcastMock,
 			deleteUploadMock,
+			deleteRoomMock,
 			notifyOnSubscriptionChangedByIdMock,
 			notifyOnMessageChangeMock,
 		].forEach((stub) => stub.reset());
 
 		modelsMock.Rooms.findDiscussionsWithOriginMessageByParentRoomId.returns(cursorOf([]));
 		modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.returns(cursorOf([]));
+		modelsMock.Messages.findDiscussionByRoomIdPinnedTimestampAndUsers.returns(cursorOf([]));
+		modelsMock.Messages.findByRoomIdAndMessageIds.returns(cursorOf([]));
 		modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.resolves([]);
 		modelsMock.Messages.removeByIdPinnedTimestampLimitAndUsers.callsFake(async (...args: unknown[]) => ({
 			count: (args[7] as string[]).length,
@@ -143,8 +149,118 @@ describe('cleanRoomHistory', () => {
 		const count = await cleanRoomHistory({ rid: 'rid', limit: 1500 });
 
 		expect(count).to.equal(1500);
-		expect(modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.getCalls().map((call) => call.args[4])).to.deep.equal([1000, 500]);
+		expect(modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.getCalls().map((call) => call.args[4])).to.deep.equal([1500]);
 		expect(broadcastMock.getCalls().map((call) => call.args[2].ids.length)).to.deep.equal([1000, 500]);
+	});
+
+	describe('with a limit smaller than the room', () => {
+		const messages = [
+			{ _id: 'text' },
+			{ _id: 'pruned-file', file: { _id: 'pruned-upload' }, files: [{ _id: 'pruned-upload' }] },
+			{ _id: 'pruned-card', drid: 'pruned-discussion' },
+			{ _id: 'kept-file', file: { _id: 'kept-upload' }, files: [{ _id: 'kept-upload' }] },
+			{ _id: 'kept-card', drid: 'kept-discussion' },
+		];
+
+		beforeEach(() => {
+			modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.callsFake(async (...args: unknown[]) =>
+				messages.slice(0, args[4] as number).map(({ _id }) => _id),
+			);
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id))),
+			);
+			modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.returns(cursorOf(messages.filter(({ file }) => file)));
+			modelsMock.Messages.findDiscussionByRoomIdPinnedTimestampAndUsers.returns(cursorOf(messages.filter(({ drid }) => drid)));
+		});
+
+		it('keeps the files and discussions of the messages it does not prune', async () => {
+			const count = await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false });
+
+			expect(count).to.equal(3);
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
+			expect(modelsMock.Messages.removeByIdPinnedTimestampLimitAndUsers.args.map((args) => args[7])).to.deep.equal([
+				['text', 'pruned-file', 'pruned-card'],
+			]);
+		});
+
+		it('keeps the files and discussions of messages pinned after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, pinned: true }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false });
+
+			expect(deleteUploadMock.called).to.be.false;
+			expect(deleteRoomMock.called).to.be.false;
+		});
+
+		it('still prunes pinned messages when they are not excluded', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, pinned: true }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false, excludePinned: false });
+
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
+		});
+
+		it('keeps the files and discussions of messages that got a thread reply after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, tcount: 1 }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false });
+
+			expect(deleteUploadMock.called).to.be.false;
+			expect(deleteRoomMock.called).to.be.false;
+		});
+
+		it('still prunes messages with thread replies when threads are not ignored', async () => {
+			modelsMock.Messages.findThreadsByRoomIdPinnedTimestampAndUsers.returns(cursorOf([]));
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, tcount: 1 }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false, ignoreThreads: false });
+
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
+		});
+
+		it('keeps the files and discussions of messages whose author was renamed after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(
+					messages
+						.filter(({ _id }) => messageIds.includes(_id))
+						.map((message) => ({ ...message, u: { username: message._id === 'pruned-card' ? 'renamed' : 'author' } })),
+				),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false, fromUsers: ['author'] });
+
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.called).to.be.false;
+		});
+
+		it('keeps the files of messages that became a discussion card after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, drid: 'discussion' }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3 });
+
+			expect(deleteUploadMock.called).to.be.false;
+		});
+
+		it('applies the limit to the messages with files when only files are pruned', async () => {
+			await cleanRoomHistory({ rid: 'rid', limit: 3, filesOnly: true });
+
+			expect(modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.firstCall.args[7]).to.include({ limit: 3 });
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload'], ['kept-upload']]);
+			expect(modelsMock.Messages.removeByIdPinnedTimestampLimitAndUsers.called).to.be.false;
+		});
 	});
 
 	it('still reflects the batches already deleted when a later batch fails', async () => {
