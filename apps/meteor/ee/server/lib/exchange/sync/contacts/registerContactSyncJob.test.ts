@@ -1,5 +1,6 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import * as exchange from '@rocket.chat/exchange';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -42,7 +43,7 @@ describe('Contact sync job', () => {
 				},
 			},
 		});
-		mock.module('./runContactSync', { exports: { runContactSync } });
+		mock.module('@rocket.chat/exchange', { exports: { ...exchange, runContactSync } });
 		({ configureContactSyncJob, registerContactSyncJob, CONTACT_SYNC_JOB } = await import('./registerContactSyncJob'));
 	});
 

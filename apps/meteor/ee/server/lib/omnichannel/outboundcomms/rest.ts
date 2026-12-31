@@ -17,6 +17,7 @@ const GETOutboundProviderSchema = {
 		type: {
 			type: 'string',
 			enum: ['phone', 'email'],
+			description: 'Only lists providers of this type, `phone` or `email`.',
 		},
 	},
 	required: [],

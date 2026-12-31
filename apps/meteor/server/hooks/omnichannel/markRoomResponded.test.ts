@@ -2,7 +2,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import moment from 'moment';
 import Sinon from 'sinon';
 
 import { createFakeMessage, createFakeUser } from '../../../tests/mocks/data';
@@ -114,6 +113,26 @@ describe('markRoomResponded', () => {
 		expect(models.LivechatContacts.markContactActiveForPeriod.calledOnce).to.be.true;
 	});
 
+	it('should use the UTC month when the server time zone is already in the next month', async () => {
+		const originalTimezone = process.env.TZ;
+		process.env.TZ = 'Pacific/Kiritimati';
+		const clock = Sinon.useFakeTimers({ now: new Date('2026-01-31T12:00:00.000Z'), toFake: ['Date'] });
+
+		try {
+			await markRoomResponded({}, { v: { _id: '1234' } }, {});
+
+			expect(new Date().getMonth()).to.equal(1);
+			expect(models.LivechatContacts.markContactActiveForPeriod.firstCall.args[1]).to.equal('2026-01');
+		} finally {
+			clock.restore();
+			if (originalTimezone === undefined) {
+				delete process.env.TZ;
+			} else {
+				process.env.TZ = originalTimezone;
+			}
+		}
+	});
+
 	it('should try to mark inquiry as active for current period when room.v.activity doesnt include current period', async () => {
 		const message = {};
 		const room = { v: { activity: [] } };
@@ -136,7 +155,7 @@ describe('markRoomResponded', () => {
 
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.calledOnce).to.be.true;
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.getCall(0).args).to.be.deep.equal([
-			moment().format('YYYY-MM'),
+			new Date().toISOString().slice(0, 7),
 			roomUpdater,
 			null,
 		]);

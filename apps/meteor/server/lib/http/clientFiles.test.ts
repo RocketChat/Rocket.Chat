@@ -9,8 +9,7 @@ import { createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { expect } from 'chai';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-client-files-'));
-const clientDir = path.join(root, 'client');
-const serverDir = path.join(root, 'server');
+const clientDir = path.join(root, '_public');
 
 const writeFile = (relativePath: string, content: string) => {
 	fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
@@ -24,21 +23,20 @@ let server: http.Server;
 
 describe('clientFiles', () => {
 	before(async () => {
-		writeFile('client/file.txt', 'hello world');
-		writeFile('client/deleted.txt', 'gone');
-		writeFile('client/a%20b.txt', 'percent');
-		writeFile('client/a b.txt', 'space');
-		writeFile('client/sub/nested.txt', 'nested');
-		writeFile('client/favicon.ico', 'icon');
-		writeFile('client/bundle/chunk-abc.js', 'export {};');
-		writeFile('client/.DS_Store', 'hidden');
-		writeFile('client/.hidden/file.txt', 'hidden');
+		writeFile('_public/file.txt', 'hello world');
+		writeFile('_public/deleted.txt', 'gone');
+		writeFile('_public/a%20b.txt', 'percent');
+		writeFile('_public/a b.txt', 'space');
+		writeFile('_public/sub/nested.txt', 'nested');
+		writeFile('_public/favicon.ico', 'icon');
+		writeFile('_public/bundle/chunk-abc.js', 'export {};');
+		writeFile('_public/.DS_Store', 'hidden');
+		writeFile('_public/.hidden/file.txt', 'hidden');
 		writeFile('secret.txt', 'secret');
 		fs.symlinkSync(path.join(root, 'nowhere.txt'), path.join(clientDir, 'broken.txt'));
 		fs.symlinkSync(root, path.join(clientDir, 'outside'));
-		fs.mkdirSync(serverDir);
 
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		const httpApp = createRootApp();
 		httpApp.notFound((c) => c.text('fallback'));
 		mock.module('./httpServer', { exports: { httpApp } });
@@ -46,7 +44,7 @@ describe('clientFiles', () => {
 		mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
 		cors = await import('../cors/cors');
 		({ SystemLogger } = await import('../logger/system'));
-		mock.method(process, 'cwd', () => serverDir);
+		mock.method(process, 'cwd', () => root);
 		clientFiles = await import('./clientFiles');
 		mock.restoreAll();
 
@@ -76,9 +74,8 @@ describe('clientFiles', () => {
 		});
 
 	describe('clientFilesDir', () => {
-		it('is the bundle client directory when it exists, else the app public directory', () => {
-			expect(clientFiles.clientFilesDir(serverDir)).to.equal(clientDir);
-			expect(clientFiles.clientFilesDir('/app/apps/meteor/.meteor/local/build/programs/server')).to.equal('/app/apps/meteor/_public');
+		it('is the public directory under the directory the server starts from', () => {
+			expect(clientFiles.clientFilesDir(root)).to.equal(clientDir);
 		});
 	});
 

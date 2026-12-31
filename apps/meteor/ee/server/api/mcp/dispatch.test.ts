@@ -1,9 +1,8 @@
-import { afterEach, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { createMcpResponseBudget, dispatchTool } from './dispatch';
 import type { McpAuth } from './server';
 
 const sandbox = sinon.createSandbox();
@@ -15,8 +14,15 @@ const auth: McpAuth = {
 
 describe('MCP tool dispatch', () => {
 	const originalPort = process.env.PORT;
-	const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
-	const originalRuntimeConfig = runtimeGlobal.__meteor_runtime_config__;
+	let createMcpResponseBudget: typeof import('./dispatch').createMcpResponseBudget;
+	let dispatchTool: typeof import('./dispatch').dispatchTool;
+
+	before(async () => {
+		mock.module('../../../../server/lib/rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
+		({ createMcpResponseBudget, dispatchTool } = await import('./dispatch'));
+	});
+
+	after(() => mock.restoreAll());
 
 	afterEach(() => {
 		sandbox.restore();
@@ -25,16 +31,10 @@ describe('MCP tool dispatch', () => {
 		} else {
 			process.env.PORT = originalPort;
 		}
-		if (originalRuntimeConfig === undefined) {
-			delete runtimeGlobal.__meteor_runtime_config__;
-		} else {
-			runtimeGlobal.__meteor_runtime_config__ = originalRuntimeConfig;
-		}
 	});
 
 	it('forwards GET arguments and caller identity to the local REST API', async () => {
 		process.env.PORT = '3100';
-		runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: '/chat' };
 		const fetchMock = sandbox
 			.stub(global, 'fetch')
 			.resolves(new Response(JSON.stringify({ message: { _id: 'message-id' } }), { status: 200 }));
@@ -66,6 +66,18 @@ describe('MCP tool dispatch', () => {
 		});
 		expect(init?.signal).to.be.instanceOf(AbortSignal);
 		expect(result).to.deep.equal({ ok: true, status: 200, body: { message: { _id: 'message-id' } } });
+	});
+
+	it('gives the intelligent search answer more time than other tools', async () => {
+		sandbox.stub(global, 'fetch').callsFake(async () => new Response(JSON.stringify({ success: true }), { status: 200 }));
+		const timeoutSpy = sandbox.spy(AbortSignal, 'timeout');
+		const tool = (path: string) => ({ name: 'tool', description: 'Tool', inputSchema: { type: 'object' }, path, method: 'post' as const });
+
+		await dispatchTool(tool('/api/v1/ai.search.answer'), { query: 'q', messages: ['message-id'] }, auth);
+		await dispatchTool(tool('/api/v1/chat.postMessage'), { roomId: 'room-id', text: 'Hello' }, auth);
+
+		expect(timeoutSpy.firstCall.args[0]).to.equal(30_000);
+		expect(timeoutSpy.secondCall.args[0]).to.equal(20_000);
 	});
 
 	it('forwards an OAuth access token as a Bearer credential', async () => {

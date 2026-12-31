@@ -20,6 +20,18 @@ const getElementValueFromState = (
 	initialValue: string | number | string[] | undefined,
 ) => (values && (values[actionId]?.value as string | number | string[] | undefined)) ?? initialValue;
 
+// A checkbox reports the option it toggled, but the field's value is the whole selection.
+type ElementValue = string | number | string[] | undefined;
+
+const nextValue = (current: ElementValue, changed: ElementValue): ElementValue => {
+	if (!Array.isArray(current) || Array.isArray(changed) || changed === undefined) {
+		return changed;
+	}
+
+	const option = String(changed);
+	return current.includes(option) ? current.filter((item) => item !== option) : [...current, option];
+};
+
 type UiKitState<TElement extends UiKit.ActionableElement = UiKit.ActionableElement> = {
 	loading: boolean;
 	setLoading: (loading: boolean) => void;
@@ -64,23 +76,10 @@ export const useUiKitState = <TElement extends UiKit.ActionableElement>(
 
 		setLoading(true);
 
-		if (Array.isArray(value)) {
-			if (Array.isArray(elValue)) {
-				setValue(elValue);
-			} else {
-				const idx = value.findIndex((value) => value === elValue);
+		const next = nextValue(value, elValue);
+		setValue(next);
 
-				if (idx > -1) {
-					setValue(value.filter((_, i) => i !== idx));
-				} else {
-					setValue([...value, elValue]);
-				}
-			}
-		} else {
-			setValue(elValue);
-		}
-
-		await updateState?.({ blockId, appId, actionId, value: elValue, viewId }, e);
+		await updateState?.({ blockId, appId, actionId, value: next, viewId }, e);
 		await action(
 			{
 				blockId,
@@ -123,19 +122,20 @@ export const useUiKitState = <TElement extends UiKit.ActionableElement>(
 	const stateFunction = useStableCallback(async (e: any) => {
 		// FIXME: fix typings
 		const {
-			target: { value },
+			target: { value: elValue },
 		} = e;
 
 		// This path never asks, so the value counts as accepted.
 		(e as { onConfirmed?: () => void } | undefined)?.onConfirmed?.();
-		setValue(value);
+		const next = nextValue(value, elValue);
+		setValue(next);
 
 		await updateState?.(
 			{
 				blockId,
 				appId: appId || appIdFromContext || 'core',
 				actionId,
-				value,
+				value: next,
 				viewId,
 			},
 			e,

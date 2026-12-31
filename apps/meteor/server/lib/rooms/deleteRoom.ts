@@ -13,7 +13,7 @@ export const deleteRoom = async function (rid: string): Promise<void> {
 	await Messages.removeByRoomId(rid);
 
 	await Room.removeRoomSubscriptions(rid, {
-		async onTrash(doc) {
+		onTrash(doc) {
 			void notifyOnSubscriptionChanged(doc, 'removed');
 		},
 	});

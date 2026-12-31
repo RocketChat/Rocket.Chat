@@ -83,7 +83,6 @@ const processRequest = async (actionName: string, query: Record<string, unknown>
 describe('SAML requests', () => {
 	before(async () => {
 		mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('./ServiceProvider', { exports: { SAMLServiceProvider } });
 		mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope } });
 		mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: {} });
@@ -245,10 +244,10 @@ describe('SAML requests', () => {
 			expect(res.ended).to.be.true;
 		});
 
-		it('should accept the configured path with a different trailing slash', async () => {
+		it('should refuse a redirect with an extra trailing slash', async () => {
 			const res = await processRequest('sloRedirect', { redirect: `${IDP_LOGOUT_URL}/` });
 
-			expect(res.status).to.equal(302);
+			expectNoRedirect(res, 403);
 		});
 
 		it('should refuse a redirect to another host', async () => {

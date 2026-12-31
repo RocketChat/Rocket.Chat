@@ -743,6 +743,22 @@ import { IS_EE } from '../../e2e/config/constants';
 					expect(res.body.items.every((department: ILivechatDepartment) => department._id !== dep1._id)).to.be.true;
 				});
 		});
+
+		it('should ignore query operators sent as selector.conditions', async () => {
+			await updatePermission('view-livechat-departments', ['admin']);
+			await updatePermission('view-l-room', ['admin']);
+			const department = await createDepartment(undefined, `autocomplete-${Date.now()}`);
+
+			const response = await request
+				.get(api('livechat/department.autocomplete'))
+				.set(credentials)
+				.query({ selector: JSON.stringify({ term: department.name, conditions: { _id: { $ne: department._id } } }) })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(response.body.items.map(({ _id }: ILivechatDepartment) => _id)).to.deep.equal([department._id]);
+			await deleteDepartment(department._id);
+		});
 	});
 
 	describe('GET livechat/departments.listByIds', () => {

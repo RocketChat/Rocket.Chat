@@ -7,6 +7,7 @@ import type {
 	IMessage,
 	IRole,
 	IRoom,
+	ISubscription,
 	ITeam,
 	IUpload,
 	IUser,
@@ -1515,6 +1516,127 @@ describe('[Rooms]', () => {
 			});
 		});
 	});
+	describe('[/rooms.getByTypeAndName]', () => {
+		let testChannel: IRoom;
+		let testGroup: IRoom;
+		let testDM: IRoom;
+		let user: TestUser<IUser>;
+		let userCredentials: Credentials;
+
+		before(async () => {
+			user = await createUser();
+			userCredentials = await login(user.username, password);
+			testChannel = (await createRoom({ type: 'c', name: `channel.test.${Date.now()}-${Math.random()}` })).body.channel;
+			testGroup = (await createRoom({ type: 'p', name: `group.test.${Date.now()}-${Math.random()}` })).body.group;
+			testDM = (await createRoom({ type: 'd', username: user.username })).body.room;
+		});
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'd', roomId: testDM._id }),
+				deleteRoom({ type: 'c', roomId: testChannel._id }),
+				deleteRoom({ type: 'p', roomId: testGroup._id }),
+				deleteUser(user),
+			]),
+		);
+
+		it('should return a channel by its name', async () => {
+			const res = await request
+				.get(api('rooms.getByTypeAndName'))
+				.set(credentials)
+				.query({ type: 'c', name: testChannel.name })
+				.expect(200);
+
+			expect(res.body.room).to.include({ _id: testChannel._id, t: 'c', name: testChannel.name });
+		});
+
+		it('should return a direct message by the username of the other user', async () => {
+			const res = await request.get(api('rooms.getByTypeAndName')).set(credentials).query({ type: 'd', name: user.username }).expect(200);
+
+			expect(res.body.room).to.have.property('_id', testDM._id);
+		});
+
+		it('should return error-invalid-room for a room that does not exist', async () => {
+			const res = await request
+				.get(api('rooms.getByTypeAndName'))
+				.set(credentials)
+				.query({ type: 'c', name: `missing-${Random.id()}` })
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-invalid-room');
+		});
+
+		it('should return error-no-permission for a private group the user is not a member of', async () => {
+			const res = await request
+				.get(api('rooms.getByTypeAndName'))
+				.set(userCredentials)
+				.query({ type: 'p', name: testGroup.name })
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-no-permission');
+		});
+
+		it('should require a session while anonymous read is off', async () => {
+			await request.get(api('rooms.getByTypeAndName')).query({ type: 'c', name: testChannel.name }).expect(401);
+		});
+
+		describe('while anonymous read is on', () => {
+			before(() => updateSetting('Accounts_AllowAnonymousRead', true));
+
+			after(() => updateSetting('Accounts_AllowAnonymousRead', false));
+
+			it('should return a public channel without a session', async () => {
+				const res = await request.get(api('rooms.getByTypeAndName')).query({ type: 'c', name: testChannel.name }).expect(200);
+
+				expect(res.body.room).to.have.property('_id', testChannel._id);
+			});
+
+			it('should answer an invalid token as a rejected session, not as an anonymous user', async () => {
+				const res = await request
+					.get(api('rooms.getByTypeAndName'))
+					.set({ 'X-User-Id': user._id, 'X-Auth-Token': 'invalid' })
+					.query({ type: 'c', name: testChannel.name })
+					.expect(401);
+
+				expect(res.body).to.have.property('error', 'You must be logged in to do this.');
+			});
+
+			it('should not return a private group without a session', async () => {
+				await request.get(api('rooms.getByTypeAndName')).query({ type: 'p', name: testGroup.name }).expect(401);
+			});
+		});
+
+		describe('without the preview-c-room permission', () => {
+			before(async () => {
+				await sendSimpleMessage({ roomId: testChannel._id });
+				await updatePermission('preview-c-room', ['admin']);
+			});
+
+			after(() => restorePermissionToRoles('preview-c-room'));
+
+			it('should leave out the last message of the room', async () => {
+				const res = await request
+					.get(api('rooms.getByTypeAndName'))
+					.set(userCredentials)
+					.query({ type: 'c', name: testChannel.name })
+					.expect(200);
+
+				expect(res.body.room).to.have.property('_id', testChannel._id);
+				expect(res.body.room).to.not.have.property('lastMessage');
+			});
+
+			it('should keep the last message for users with the permission', async () => {
+				const res = await request
+					.get(api('rooms.getByTypeAndName'))
+					.set(credentials)
+					.query({ type: 'c', name: testChannel.name })
+					.expect(200);
+
+				expect(res.body.room).to.have.property('lastMessage');
+			});
+		});
+	});
+
 	describe('[/rooms.info]', () => {
 		let testChannel: IRoom;
 		let testGroup: IRoom;
@@ -3576,6 +3698,89 @@ describe('[Rooms]', () => {
 					expect(res.body.room).to.have.property('_id', testChannel._id);
 					expect(res.body.room).to.not.have.property('favorite');
 				});
+		});
+
+		describe('encryption of a direct message without edit-room', () => {
+			let member: TestUser<IUser>;
+			let peer: TestUser<IUser>;
+			let outsider: TestUser<IUser>;
+			let invitee: TestUser<IUser>;
+			let memberCredentials: Credentials;
+			let outsiderCredentials: Credentials;
+			let inviteeCredentials: Credentials;
+			let dm: IRoom;
+
+			const getDM = async () =>
+				(await request.get(api('rooms.info')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.room;
+			const getE2EMessages = async () =>
+				(await request.get(api('im.messages')).set(memberCredentials).query({ roomId: dm._id }).expect(200)).body.messages.filter(
+					(message: IMessage) => message.t === 'room_e2e_enabled' || message.t === 'room_e2e_disabled',
+				);
+
+			before(async () => {
+				await updateSetting('E2E_Enable', true);
+				[member, peer, outsider, invitee] = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
+				[memberCredentials, outsiderCredentials, inviteeCredentials] = await Promise.all([
+					login(member.username, password),
+					login(outsider.username, password),
+					login(invitee.username, password),
+				]);
+				dm = (await createRoom({ type: 'd', username: peer.username, credentials: memberCredentials })).body.room;
+				await withDatabase((db) =>
+					db.collection<Pick<ISubscription, '_id' | 'rid' | 't' | 'u' | 'status'>>('rocketchat_subscription').insertOne({
+						_id: Random.id(),
+						rid: dm._id,
+						t: 'd',
+						u: { _id: invitee._id, username: invitee.username },
+						status: 'INVITED',
+					}),
+				);
+			});
+
+			after(() =>
+				Promise.all([
+					updateSetting('E2E_Enable', false),
+					deleteRoom({ type: 'd', roomId: dm._id }),
+					deleteUser(member),
+					deleteUser(peer),
+					deleteUser(outsider),
+					deleteUser(invitee),
+				]),
+			);
+
+			it('should let a member of the direct message change its encryption', async () => {
+				await request.post(api('rooms.saveRoomSettings')).set(memberCredentials).send({ rid: dm._id, encrypted: true }).expect(200);
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user outside the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(outsiderCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+				expect(await getE2EMessages()).to.have.lengthOf(1);
+			});
+
+			it('should not let a user with a pending invitation to the direct message change its encryption', async () => {
+				await request
+					.post(api('rooms.saveRoomSettings'))
+					.set(inviteeCredentials)
+					.send({ rid: dm._id, encrypted: false })
+					.expect(400)
+					.expect((res) => {
+						expect(res.body).to.have.property('errorType', 'error-action-not-allowed');
+					});
+
+				expect(await getDM()).to.have.property('encrypted', true);
+			});
 		});
 
 		describe('limits on who changes what', () => {

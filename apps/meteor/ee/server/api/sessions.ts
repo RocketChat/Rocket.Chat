@@ -27,6 +27,7 @@ const isSessionsProps = ajv.compile<SessionsProps>({
 	properties: {
 		sessionId: {
 			type: 'string',
+			description: 'The session ID.',
 		},
 	},
 	required: ['sessionId'],
@@ -43,9 +44,12 @@ const isSessionsPaginateProps = ajvQuery.compile<SessionsPaginateProps>({
 		...paginationQueryProperties,
 		filter: {
 			type: 'string',
+			description: 'Filter sessions list using regex.',
 		},
 		sort: {
 			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: [],
@@ -211,14 +215,6 @@ Retrieves all sessions of the authenticated user making the request.
 				},
 			},
 		},
-		parameterDescriptions: {
-			filter: 'Filter sessions list using regex.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isSessionsPaginateProps,
 		license: ['device-management'],
@@ -324,9 +320,6 @@ Retrieve session information for sessions owned by the authenticated user. This 
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			sessionId: 'The session ID.',
 		},
 		authRequired: true,
 		query: isSessionsProps,
@@ -683,14 +676,6 @@ Permission required: \`view-device-management\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			filter: 'Filter sessions list using regex.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		twoFactorRequired: true,
 		query: isSessionsPaginateProps,
@@ -812,9 +797,6 @@ Permission required: \`view-device-management\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			sessionId: 'The session ID.',
 		},
 		authRequired: true,
 		twoFactorRequired: true,

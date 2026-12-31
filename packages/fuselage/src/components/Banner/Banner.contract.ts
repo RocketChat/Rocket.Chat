@@ -15,6 +15,8 @@ export type BannerContract = CommonAttributes &
 		/** Only the cursor: the press of the banner is `onAction`. */
 		actionable?: boolean;
 		closeable?: boolean;
+		/** The accessible name of the close button. */
+		closeLabel?: string;
 		link?: string;
 		linkText?: string;
 		linkTarget?: '_self' | '_blank' | '_parent' | '_top';

@@ -19,7 +19,7 @@ let createUser: any;
 
 describe('createUser', () => {
 	before(async () => {
-		mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
+		mock.module('@rocket.chat/accounts', { exports: { hashPassword } });
 		mock.module('./insertUser', { exports: { insertUser } });
 		mock.module('./triggerPostUserCreated', { exports: { triggerPostUserCreated } });
 		({ createUser } = await import('./createUser'));

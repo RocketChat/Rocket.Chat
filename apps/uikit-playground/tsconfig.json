@@ -1,7 +1,6 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
-		"target": "ESNext",
 		"lib": ["DOM", "DOM.Iterable", "ESNext"],
 
 		"skipLibCheck": true,

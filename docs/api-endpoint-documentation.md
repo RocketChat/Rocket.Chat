@@ -10,11 +10,16 @@ itself there is what integrators and agents read, so it lives next to the code i
 | `summary` | yes | A title, in title case: `Archive Channel`. |
 | `tags` | yes | The group or groups the route belongs to, from `ApiTag` (`apps/meteor/server/api/tags.ts`). |
 | `description` | no | What the route does, who may call it, and its changelog. Markdown. |
-| `parameterDescriptions` | no | What a query or path parameter means, when its schema does not say. |
+| `params` | no | What each path parameter means, declared with `documentedParameters` (`apps/meteor/server/api/lib/documentedParameters.ts`). |
+| `querySchema` | no | The query parameters of a route that does not validate its query, also declared with `documentedParameters`. |
 | `examples` | no | Request and response payloads, as a single example or as named scenarios. |
 
 The type of `API.v1.get/post/put/delete` rejects a route without a `summary` or with a tag that is not in
 `ApiTag`. A new group is added to `ApiTag` on purpose, not to make a typo compile.
+
+When a route validates its query or body, each parameter is described by the `description` of its property in that
+schema. Several routes can share a schema, so the description has to be true for all of them. Do not add a
+`querySchema` to such a route: it would replace the validated schema in the document.
 
 Options declared apart from the call (an object shared by `dm.*` and `im.*`, for example) declare their tags
 `as const`, so they keep their literal type.

@@ -171,8 +171,11 @@ export class SettingsRegistry {
 
 		const { _id: _, ...settingProps } = settingFromCodeOverwritten;
 
-		if (settingStored && !compareSettings(settingStored, settingFromCodeOverwritten)) {
-			const { value: _value, ...settingOverwrittenProps } = settingFromCodeOverwritten;
+		const isAction = settingFromCodeOverwritten.type === 'action';
+		const hasStaleActionValue = isAction && settingStored && !isEqual(settingStored.value, settingFromCodeOverwritten.value);
+
+		if (settingStored && (hasStaleActionValue || !compareSettings(settingStored, settingFromCodeOverwritten))) {
+			const { value, ...settingOverwrittenProps } = settingFromCodeOverwritten;
 
 			const overwrittenKeys = Object.keys(settingFromCodeOverwritten);
 			const removedKeys = Object.keys(settingStored).filter((key) => !['_updatedAt'].includes(key) && !overwrittenKeys.includes(key));
@@ -180,8 +183,10 @@ export class SettingsRegistry {
 			const updatedProps = (() => {
 				return {
 					...settingOverwrittenProps,
-					...(settingStoredOverwritten &&
-						settingStored.value !== settingStoredOverwritten.value && { value: settingStoredOverwritten.value }),
+					...(isAction
+						? { value }
+						: settingStoredOverwritten &&
+							settingStored.value !== settingStoredOverwritten.value && { value: settingStoredOverwritten.value }),
 				};
 			})();
 

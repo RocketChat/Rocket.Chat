@@ -12,14 +12,12 @@ type PageRoute = (c: Context<{ Bindings: HttpBindings }>) => Response | undefine
 describe('page', () => {
 	let page: typeof import('./page');
 	let server: http.Server;
-	let inheritedConfig: unknown;
 	let revision = 0;
 	let configTag = '<script>config</script>';
 	let headRenders = 0;
 
 	before(async () => {
-		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		let pageRoute: PageRoute = () => undefined;
 		const httpApp = createRootApp();
 		httpApp.notFound((c) => pageRoute(c) ?? c.text('fallback', 404));
@@ -53,7 +51,6 @@ describe('page', () => {
 
 	after(() => {
 		server.close();
-		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
 	});
 
 	const request = (target: string, { method = 'GET', cookie }: { method?: string; cookie?: string } = {}) =>
@@ -95,13 +92,11 @@ describe('page', () => {
 		configTag = '<script>config</script>';
 	});
 
-	it('gives the page for any path but the well-known files and the routes Meteor packages declare', () => {
+	it('gives the page for any path but the well-known files', () => {
 		expect(page.isPageRequest('/')).to.equal(true);
 		expect(page.isPageRequest('/home')).to.equal(true);
 		expect(page.isPageRequest('/channel/general')).to.equal(true);
-		expect(page.isPageRequest('/_cas')).to.equal(true);
-		expect(page.isPageRequest('/_saml')).to.equal(true);
-		for (const path of ['/favicon.ico', '/robots.txt', '/voice-call-popup.html', '/_cas/x', '/_saml/authorize/x']) {
+		for (const path of ['/favicon.ico', '/robots.txt', '/voice-call-popup.html']) {
 			expect(page.isPageRequest(path), path).to.equal(false);
 		}
 	});
@@ -123,7 +118,6 @@ describe('page', () => {
 			['POST', '/chat/home'],
 			['GET', '/home'],
 			['GET', '/chat/robots.txt'],
-			['GET', '/chat/_saml/metadata/x'],
 		]) {
 			expect((await request(target, { method })).body, `${method} ${target}`).to.equal('fallback');
 		}

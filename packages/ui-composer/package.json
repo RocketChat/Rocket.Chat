@@ -47,12 +47,15 @@
 		"@testing-library/user-event": "~14.6.15",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
+		"jest-axe": "~11.0.0",
 		"react": "~19.2.9",
 		"react-dom": "~19.2.9",
+		"react-i18next": "~17.0.21",
 		"react-virtuoso": "~4.18.26",
 		"storybook": "~10.6.10",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"webpack": "~5.104.1"
 	},
 	"peerDependencies": {
@@ -60,8 +63,10 @@
 		"@rocket.chat/fuselage": "2.0.0",
 		"@rocket.chat/icons": "0.53.0",
 		"@rocket.chat/ui-client": "workspace:^",
+		"i18next": "*",
 		"react": "*",
-		"react-dom": "*"
+		"react-dom": "*",
+		"react-i18next": "*"
 	},
 	"volta": {
 		"extends": "../../package.json"

@@ -140,19 +140,6 @@ Permission required: \`view-livechat-manager\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				name: `The data that you want to get. The available options are:
-* \`Total_conversations\`
-* \`Avg_chat_duration\`
-* \`Total_messages\`
-* \`Avg_first_response_time\`
-* \`Best_first_response_time\`
-* \`Avg_response_time\`
-* \`Avg_reaction_time\``,
-				from: 'The start date',
-				to: 'The end date',
-				departmentId: 'The department ID to return results for.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsAgentOverviewProps,
@@ -260,12 +247,6 @@ Permission required: \`view-livechat-manager\`
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				name: 'The data that you want to get. The available options are: `Productivity`, `Conversations`',
-				from: 'The start date',
-				to: 'The end date',
-				departmentId: 'The department ID to return results for.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],

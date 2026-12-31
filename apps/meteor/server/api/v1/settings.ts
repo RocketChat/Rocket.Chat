@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISetting, ISettingColor, LoginServiceConfiguration, OAuthConfiguration } from '@rocket.chat/core-typings';
-import { isActionSettingWithEndpoint, isSettingAction, isSettingColor } from '@rocket.chat/core-typings';
+import { isSettingColor } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Settings } from '@rocket.chat/models';
 import {
 	ajv,
@@ -8,16 +8,15 @@ import {
 	isSettingsGetParams,
 	isSettingsPublicWithPaginationProps,
 	isSettingsUpdatePropDefault,
-	isSettingsUpdatePropsActions,
 	isSettingsUpdatePropsColor,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
 import type { FindOptions } from 'mongodb';
 import _ from 'underscore';
+import * as z from 'zod';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { notifyOnSettingChanged, notifyOnSettingChangedById } from '../../lib/notifyListener';
@@ -33,6 +32,7 @@ import { saveSettingsBulk } from '../../settings/lib/saveSettingsBulk';
 import { setValue } from '../../settings/raw';
 import type { FetchedSetting } from '../../settings/SettingsRegistry';
 import { API } from '../api';
+import { documentedParameters } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 async function fetchSettings(
@@ -112,11 +112,10 @@ const settingByIdPostResponseSchema = ajv.compile<void>({
 	additionalProperties: false,
 });
 
-const settingsUpdateBodySchema = ajv.compile<{ value?: unknown; execute?: boolean; editor?: string }>({
+const settingsUpdateBodySchema = ajv.compile<{ value?: ISetting['value']; editor?: ISettingColor['editor'] }>({
 	type: 'object',
 	properties: {
 		value: {},
-		execute: { type: 'boolean' },
 		editor: { type: 'string' },
 	},
 	additionalProperties: true,
@@ -168,16 +167,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			_id: 'Filter by the `_id` of the settings.',
-			sort: `Sort the settings in ascending or descending order. By default, settings are sorted by setting ID in ascending order. The sort options are:
- * \`createdAt\`: Sort by creation date. \`sort={"createdAt": 1}\` or \`sort={"createdAt": -1}\`
- * \`_id\`: Sort by setting ID. \`sort={"_id": 1}\` or \`sort={"_id": -1}\``,
 		},
 		authRequired: false,
 		query: isSettingsPublicWithPaginationProps,
@@ -564,13 +553,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			includeDefaults: 'When set to true, it fetches both the current value and the default value (packageValue) of the settings',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isSettingsGetParams,
 		response: {
@@ -630,9 +612,7 @@ Permission required: \`view-privileged-setting\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'The unique ID of the setting that you want to update or fetch.',
-		},
+		params: documentedParameters({ _id: z.string().describe('The unique ID of the setting that you want to update or fetch.') }),
 		authRequired: true,
 		permissionsRequired: {
 			GET: { permissions: ['view-privileged-setting'], operation: 'hasAll' },
@@ -680,20 +660,13 @@ For example, the following code in \`settings.js\` file:
   \`\`\`json
   { value: '<color-code>',
     editor: 'color' }
-  \`\`\`
-
-  And also to trigger a action-button, use:
-  \`\`\`json
-  { execute: true }
-  \`\`\`
-  ### Changelog
+  \`\`\`  ### Changelog
   | Version      | Description |
   | ---------------- | ------------|
+  |9.2.0             | Removed the \`execute\` option. Settings buttons call their own endpoints. |
   |0.65.0            | Added option to set a color and trigger an action       |
   |0.42.0            | Added       |`,
-		parameterDescriptions: {
-			_id: 'The unique ID of the setting that you want to update or fetch.',
-		},
+		params: documentedParameters({ _id: z.string().describe('The unique ID of the setting that you want to update or fetch.') }),
 		authRequired: true,
 		permissionsRequired: {
 			POST: { permissions: ['edit-privileged-setting'], operation: 'hasAll' },
@@ -724,16 +697,6 @@ For example, the following code in \`settings.js\` file:
 		}
 
 		const { bodyParams } = this;
-
-		if (
-			isSettingAction(setting) &&
-			isSettingsUpdatePropsActions(bodyParams) &&
-			bodyParams.execute &&
-			!isActionSettingWithEndpoint(setting.value)
-		) {
-			await Meteor.callAsync(setting.value);
-			return API.v1.success();
-		}
 
 		const auditSettingOperation = updateAuditedByUser({
 			_id: this.userId,

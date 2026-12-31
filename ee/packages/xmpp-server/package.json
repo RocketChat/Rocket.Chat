@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/xmpp-server",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -38,7 +38,7 @@
 		"@xmpp/client": "~0.14.0",
 		"jest": "~30.5.2",
 		"tsx": "~4.22.5",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../../package.json"

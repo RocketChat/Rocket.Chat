@@ -150,42 +150,15 @@ if [[ -z "${ENTERPRISE_LICENSE:-}" ]] && ! grep -qs '^ENTERPRISE_LICENSE=.' "$PA
 	exit 1
 fi
 
-# The bundle carries only the host's platform packages; the image runs on linux-musl
-add_musl_platform_packages() {
-	local node_modules=$1 arch dir name version target dest
-	case "$(docker info --format '{{.Architecture}}')" in
-		aarch64 | arm64) arch=arm64 ;;
-		*) arch=x64 ;;
-	esac
-
-	while IFS= read -r dir; do
-		name="$(node -p "require('$dir/package.json').name")"
-		version="$(node -p "require('$dir/package.json').version")"
-		case "$name" in
-			@img/sharp-libvips-*) target="@img/sharp-libvips-linuxmusl-$arch" ;;
-			@img/sharp-*) target="@img/sharp-linuxmusl-$arch" ;;
-			@napi-rs/pinyin-*) target="@napi-rs/pinyin-linux-$arch-musl" ;;
-			@esbuild/*) target="@esbuild/linux-$arch" ;;
-			*) continue ;;
-		esac
-		dest="$(dirname "$dir")/${target#*/}"
-		if [[ ! -d "$dest" ]]; then
-			log "Adding $target@$version next to $name"
-			mkdir -p "$dest"
-			curl -fsSL "$(npm view "$target@$version" dist.tarball)" | tar xz -C "$dest" --strip-components=1
-		fi
-	done < <(find "$node_modules" -type d \( -path '*/@img/sharp-*' -o -path '*/@napi-rs/pinyin-*' -o -path '*/@esbuild/*' \) -prune)
-}
-
 # Builds the images of the given compose services: rocketchat and any of SERVICES
 build_images() {
-	local targets=("$@") build_dir turbo_version target filters=() services=() with_meteor=false
+	local targets=("$@") build_dir turbo_version target filters=() services=() with_rocketchat=false
 	build_dir="$(mktemp -d "${TMPDIR:-/tmp}/rc-xmpp-stack-XXXXXX")"
 	export XMPP_STACK_BUILD_DIR="$build_dir" XMPP_STACK_REPO_ROOT="$REPO_ROOT"
 
 	for target in "${targets[@]}"; do
 		if [[ "$target" == rocketchat ]]; then
-			with_meteor=true
+			with_rocketchat=true
 			filters+=(--filter=@rocket.chat/meteor^...)
 		else
 			services+=("$target")
@@ -195,16 +168,9 @@ build_images() {
 	log "Building workspace packages"
 	(cd "$REPO_ROOT" && yarn turbo run build "${filters[@]}")
 
-	if [[ "$with_meteor" == true ]]; then
-		log "Building the web client"
-		(cd "$REPO_ROOT/apps/meteor" && yarn build:client)
-		log "Building the Meteor bundle"
-		(cd "$REPO_ROOT/apps/meteor" && METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$build_dir/rocketchat")
-		add_musl_platform_packages "$build_dir/rocketchat/bundle/programs/server/npm/node_modules"
-		# The bundle serves the web client from programs/client, assembled as build:ci does
-		mkdir -p "$build_dir/rocketchat/bundle/programs/client"
-		cp -RL "$REPO_ROOT/apps/meteor/_public/." "$build_dir/rocketchat/bundle/programs/client"
-		cp -R "$REPO_ROOT/apps/meteor/vite/dist/bundle" "$build_dir/rocketchat/bundle/programs/client/"
+	if [[ "$with_rocketchat" == true ]]; then
+		log "Building Rocket.Chat"
+		bash "$REPO_ROOT/apps/meteor/.docker/stage-context.sh" "$build_dir/rocketchat"
 	fi
 
 	# Each service image builds from the pruned workspace closure, as CI does in .github/actions/build-docker

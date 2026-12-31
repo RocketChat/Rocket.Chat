@@ -16,8 +16,7 @@
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
-		"ms": "TRANSPORTER=${TRANSPORTER:-TCP} MONGO_URL=${MONGO_URL:-mongodb://localhost:3001/meteor} tsx src/service.ts",
-		"typecheck": "tsc --noEmit --skipLibCheck -p tsconfig.json"
+		"ms": "TRANSPORTER=${TRANSPORTER:-TCP} MONGO_URL=${MONGO_URL:-mongodb://localhost:3101/meteor} tsx src/service.ts"
 	},
 	"dependencies": {
 		"@react-pdf/renderer": "~4.5.1",
@@ -40,7 +39,6 @@
 		"i18next-sprintf-postprocessor": "^0.2.2",
 		"mem": "^8.1.1",
 		"moleculer": "^0.14.36",
-		"moment-timezone": "^0.5.48",
 		"mongo-message-queue": "^1.1.0",
 		"mongodb": "6.16.0",
 		"nats": "^2.28.2",
@@ -57,7 +55,7 @@
 		"@types/react": "~19.2.18",
 		"react": "~19.2.9",
 		"ts-node": "^10.9.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../../package.json"

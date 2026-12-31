@@ -28,10 +28,14 @@ type AuditRoomMembersParams = PaginatedRequest<{
 const auditRoomMembersSchema = {
 	type: 'object',
 	properties: {
-		roomId: { type: 'string', minLength: 1 },
-		filter: { type: 'string' },
+		roomId: { type: 'string', minLength: 1, description: 'Enter the room ID that you want to audit.' },
+		filter: { type: 'string', description: 'Filter the results using the text that you want to view.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	required: ['roomId'],
 	additionalProperties: false,
@@ -44,8 +48,8 @@ type AuditAuditionsParams = { startDate: string; endDate: string };
 const auditAuditionsSchema = {
 	type: 'object',
 	properties: {
-		startDate: { type: 'string', minLength: 1 },
-		endDate: { type: 'string', minLength: 1 },
+		startDate: { type: 'string', minLength: 1, description: 'The beginning of the period to list, as an ISO date string.' },
+		endDate: { type: 'string', minLength: 1, description: 'The end of the period to list, as an ISO date string.' },
 	},
 	required: ['startDate', 'endDate'],
 	additionalProperties: false,
@@ -212,15 +216,6 @@ Permission required: \`view-members-list-all-rooms\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'Enter the room ID that you want to audit.',
-			filter: 'Filter the results using the text that you want to view.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		permissionsRequired: ['view-members-list-all-rooms'],
@@ -490,10 +485,6 @@ This endpoint replaces the \`auditGetAuditions\` real-time method, which was rem
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			startDate: 'The beginning of the period to list, as an ISO date string.',
-			endDate: 'The end of the period to list, as an ISO date string.',
 		},
 		authRequired: true,
 		permissionsRequired: ['can-audit-log'],

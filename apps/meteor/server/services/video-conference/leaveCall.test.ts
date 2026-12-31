@@ -15,6 +15,7 @@ import {
 	providerCapabilities,
 	resetAll,
 	settingValues,
+	conditionalWritesOn,
 } from './testHarness';
 
 // `VideoConference.findOneById` is hit more than once per `leaveCall` → `endCall` flow, with different
@@ -43,6 +44,7 @@ const VideoConferenceModelMock = {
 	addMemberById: sinon.stub().resolves(),
 	setUserJoinedById: sinon.stub().resolves(),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const UsersMock = {
 	findOneById: sinon.stub().resolves(null),
@@ -137,6 +139,33 @@ describe('leaveCall', () => {
 
 			expect(fixture.status).to.equal(VideoConferenceStatus.ENDED);
 			expect(fixture.endedAt).to.be.instanceOf(Date);
+		});
+
+		// The ending reads the roster, then writes; someone arriving in between keeps the call going.
+		it('keeps the call going for someone who joins while its ending is being decided', async () => {
+			fixture = buildGroupCall([
+				buildMember({ _id: 'creator', leftAt: new Date('2026-01-01T00:30:00.000Z') }),
+				buildMember({ _id: 'other' }),
+			]);
+			let arrived = false;
+			VideoConferenceModelMock.findOneById.callsFake(async (_callId: string, options?: { projection?: object }) => {
+				const snapshot = cloneFixture(fixture);
+				if (!options?.projection && fixture.users.find(({ _id }) => _id === 'other')?.leftAt && !arrived) {
+					arrived = true;
+					fixture.users.push(buildMember({ _id: 'latecomer' }));
+				}
+				return snapshot;
+			});
+
+			try {
+				await leaveAndSettle('other');
+			} finally {
+				VideoConferenceModelMock.findOneById.callsFake(async () => cloneFixture(fixture));
+			}
+
+			expect(arrived).to.be.true;
+			expect(fixture.status).to.not.equal(VideoConferenceStatus.ENDED);
+			expect(fixture.endedAt).to.be.undefined;
 		});
 
 		// Someone leaving while others remain must not end the call for them.

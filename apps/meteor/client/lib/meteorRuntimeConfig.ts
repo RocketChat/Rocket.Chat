@@ -7,7 +7,6 @@ type ClientBuildVersions = { versionRefreshable?: string; versionNonRefreshable?
 type RuntimeConfig = {
 	ROOT_URL?: string;
 	ROOT_URL_PATH_PREFIX?: string;
-	isModern?: boolean;
 	autoupdate?: { versions?: Record<string, ClientBuildVersions> };
 };
 
@@ -28,7 +27,7 @@ export const getRootUrlPathPrefix = (): string => getConfig()?.ROOT_URL_PATH_PRE
 /** The build this page runs: its client architecture and the versions the server computed for it. */
 export const getClientBuild = (): ({ arch: string } & ClientBuildVersions) | undefined => {
 	const config = getConfig();
-	const arch = config?.isModern === false ? 'web.browser.legacy' : 'web.browser';
+	const arch = 'web.browser';
 	const versions = config?.autoupdate?.versions?.[arch];
 	return versions && { arch, ...versions };
 };

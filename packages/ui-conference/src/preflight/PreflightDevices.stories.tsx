@@ -46,3 +46,12 @@ export const CameraMenuOpen: Story = {
 		await userEvent.click(await within(canvasElement).findByRole('button', { name: /^Camera/ }));
 	},
 };
+
+export const BackgroundsDialogOpen: Story = {
+	decorators: [withPreviewMedia()],
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await within(canvasElement).findByRole('button', { name: /^Camera/ }));
+		await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('Settings'));
+		await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Backgrounds' });
+	},
+};

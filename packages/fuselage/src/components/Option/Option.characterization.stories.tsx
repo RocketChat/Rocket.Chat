@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0';
 import { Item, ItemContent, ItemTitle } from '../Item';
 import CheckOption from './CheckOption';
 import Option from './Option';
@@ -56,6 +56,8 @@ const attributes = (name: string) => ({
 });
 
 export const Forwarding: Story = {
+	// the story renders an option as a div, which a list cannot hold
+	parameters: skipA11yRules('list'),
 	render: () => (
 		<ul>
 			<Option {...attributes('option')} ref={optionRef} {...handlers} onClick={onClick} label='Name' />
@@ -102,10 +104,10 @@ const disabledClick = fn();
 
 export const SelectedAndDisabled: Story = {
 	render: () => (
-		<ul>
-			<Option id='plain' label='Plain' />
-			<Option id='selected' label='Selected' selected onClick={selectedClick} />
-			<Option id='disabled' label='Disabled' disabled onClick={disabledClick} />
+		<ul role='listbox' aria-label='Options'>
+			<Option role='option' id='plain' label='Plain' />
+			<Option role='option' id='selected' label='Selected' selected onClick={selectedClick} />
+			<Option role='option' id='disabled' label='Disabled' disabled onClick={disabledClick} />
 		</ul>
 	),
 	play: async ({ canvasElement }) => {
@@ -155,6 +157,8 @@ const partClick = fn();
 const partHandlers = { onFocus: fn(), onBlur: fn(), onMouseEnter: fn() };
 
 export const PartsForwarding: Story = {
+	// OptionTitle renders a div, which a list cannot hold, and the header is presentational: the story forwards props to every part in one tree
+	parameters: skipA11yRules('list', 'presentation-role-conflict'),
 	render: () => (
 		<ul>
 			<OptionTitle {...attributes('title')} {...partHandlers}>
@@ -213,9 +217,11 @@ export const PartsForwarding: Story = {
 
 export const IconPart: Story = {
 	render: () => (
-		<Option>
-			<OptionIcon name='user' className='consumer-icon' data-qa='icon-qa' />
-		</Option>
+		<ul>
+			<Option>
+				<OptionIcon name='user' className='consumer-icon' data-qa='icon-qa' />
+			</Option>
+		</ul>
 	),
 	play: async ({ canvasElement }) => {
 		const column = canvasElement.querySelector('.rcx-option__column') as HTMLElement;
@@ -228,11 +234,13 @@ export const IconPart: Story = {
 
 export const CheckOptionBehavior: Story = {
 	render: () => (
-		<ul>
-			<CheckOption id='checked' selected>
+		<ul role='listbox' aria-label='Options'>
+			<CheckOption role='option' id='checked' selected>
 				Checked
 			</CheckOption>
-			<CheckOption id='unchecked'>Unchecked</CheckOption>
+			<CheckOption role='option' id='unchecked'>
+				Unchecked
+			</CheckOption>
 		</ul>
 	),
 	play: async ({ canvasElement }) => {
@@ -299,27 +307,27 @@ const EXPECTED_CLASSES = [
 
 const EXPECTED_ARIA = [
 	'- list:',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Plain"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Focus"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "FocusVisible"',
-	'  - listitem [disabled=false] [selected]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Selected"',
-	'  - listitem [disabled] [selected=false]:',
+	'  - listitem [disabled]:',
 	'    - text: "Disabled"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Danger"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Success"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Warning"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Primary"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Described"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "A"',
 	'    - text: "Rich"',
 ].join('\n');

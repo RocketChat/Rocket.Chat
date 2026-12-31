@@ -2,7 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../testing/g0';
 import { Item, ItemContent, ItemTitle } from '../Item';
 import Message from './Message';
 import MessageBlock from './MessageBlock';
@@ -49,6 +58,8 @@ const bodyHandlers = { onClick: fn(), onMouseEnter: fn() };
 const highlightHandlers = { onClick: fn() };
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Message ref={rowRef} {...forwarded('row')} aria-busy='true' aria-roledescription='message' tabIndex={0} {...rowHandlers}>
 			<MessageLeftContainer {...forwarded('left')}>

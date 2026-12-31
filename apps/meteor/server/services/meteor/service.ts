@@ -1,17 +1,16 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
+import { processLoginTokenChange } from '@rocket.chat/accounts';
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { AutoUpdateRecord, IMeteor } from '@rocket.chat/core-services';
 import type { ILivechatAgent, LoginServiceConfiguration } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Users } from '@rocket.chat/models';
 import { ListenersModule, invalidatePublicationUserCache } from '@rocket.chat/streamer';
-import { DDP } from 'meteor/ddp';
-import { DDPCommon } from 'meteor/ddp-common';
-import { Meteor } from 'meteor/meteor';
 
 import { configureEmailInboxes } from '../../features/EmailInbox/EmailInbox';
 import { isOutgoingIntegration } from '../../lib/integrations/lib/definition';
 import { triggerHandler } from '../../lib/integrations/lib/triggerHandler';
+import { invokeMethod } from '../../lib/methods/invokeMethod';
 import { metrics } from '../../lib/metrics';
 import notifications from '../../lib/notifications/core/lib/Notifications';
 import { notifyGuestStatusChanged } from '../../lib/omnichannel/guests';
@@ -22,7 +21,6 @@ import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
 import { setValue, updateValue } from '../../settings/raw';
-import { processOnChange } from './userReactivity';
 
 const disableMsgRoundtripTracking = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_ROUNDTRIP_TRACKING).toLowerCase());
 
@@ -42,19 +40,6 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 
 		new ListenersModule(this, notifications, settings);
 
-		this.onEvent('user.forceLogout', (uid: string, sessionId?: string) => {
-			if (sessionId) {
-				const sessions = Meteor.server.sessions.get(sessionId);
-				sessions?.connectionHandle.close();
-				return;
-			}
-			Meteor.server.sessions.forEach((session) => {
-				if (session.userId === uid) {
-					session.connectionHandle.close();
-				}
-			});
-		});
-
 		this.onEvent('watch.settings', async ({ clientAction, setting }): Promise<void> => {
 			if (clientAction !== 'removed') {
 				settings.set(setting);
@@ -69,7 +54,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 			invalidatePublicationUserCache(data.id);
 
 			if (data.clientAction === 'updated' && data.diff) {
-				processOnChange(data.diff, data.id);
+				processLoginTokenChange(data.diff, data.id);
 			}
 
 			if (!monitorAgents) {
@@ -168,15 +153,8 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		const user = await Users.findOneByIdAndLoginHashedToken(userId, token, {
 			projection: { _id: 1 },
 		});
-		if (!user) {
-			return {
-				result: await Meteor.callAsync(method, ...args),
-			};
-		}
-
-		const invocation = new DDPCommon.MethodInvocation({ connection: null, isSimulation: false, userId });
 		return {
-			result: await DDP._CurrentInvocation.withValue(invocation as any, () => Meteor.callAsync(method, ...args)),
+			result: await invokeMethod({ userId: user ? userId : undefined, connection: null }, method, args),
 		};
 	}
 

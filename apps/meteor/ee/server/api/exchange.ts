@@ -1,4 +1,11 @@
-import { getExchangeProvider, isExchangeError, isServerSyncEnabled, logger, syncCalendarForUser } from '@rocket.chat/exchange';
+import {
+	getExchangeProvider,
+	isExchangeError,
+	isServerSyncEnabled,
+	logger,
+	syncCalendarForUser,
+	syncContactsForUser,
+} from '@rocket.chat/exchange';
 import type { ExchangeErrorCode } from '@rocket.chat/exchange';
 import {
 	validateBadRequestErrorResponse,
@@ -10,7 +17,6 @@ import {
 
 import { API } from '../../../server/api/api';
 import { settings } from '../../../server/settings';
-import { syncContactsForUser } from '../lib/exchange/sync/contacts/syncContactsForUser';
 
 const ERROR_MESSAGES: Record<ExchangeErrorCode, string> = {
 	'not-configured': 'Exchange_Test_Connection_not_configured',

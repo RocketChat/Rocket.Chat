@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../testing/g0';
+import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses, skipA11yRules } from '../../testing/g0';
 import { IconButton } from '../Button';
 import { SidebarItem, SidebarItemCol, SidebarItemContent, SidebarItemRow, SidebarItemTitle } from '../Sidebar';
 import Sidepanel from './Sidepanel';
@@ -74,6 +74,8 @@ const listRef = createRef<HTMLDivElement>();
 const itemRef = createRef<HTMLDivElement>();
 
 export const PartsForwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Sidepanel {...attributes('panel')} {...partHandlers.panel}>
 			<SidepanelHeader {...attributes('header')} {...partHandlers.header}>

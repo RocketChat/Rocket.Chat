@@ -69,7 +69,7 @@ const AppInstances = ({ id }: AppInstanceProps) => {
 									</GenericTableCell>
 									<GenericTableCell>
 										<GenericMenu
-											title='Actions'
+											title={t('More_actions')}
 											items={[
 												{
 													content: t('View_Logs'),

@@ -1,10 +1,12 @@
-import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
+import type { ActiveReaction, InkShape } from '@rocket.chat/ui-conference/window';
 
 import {
 	REACTION_TTL_MS,
 	applyHand,
+	applyInk,
 	createReaction,
 	dropHand,
+	dropInk,
 	encodeMessage,
 	isHandNews,
 	orderRaisedHands,
@@ -28,6 +30,28 @@ describe('parseMessage', () => {
 			reactionId: 'r1',
 		});
 		expect(parseMessage(encodeMessage({ type: 'mute', target: 'ada' }))).toEqual({ type: 'mute', target: 'ada' });
+	});
+
+	it('reads back what a sharer did to their drawing', () => {
+		const shape: InkShape = {
+			id: 's1',
+			tool: 'pen',
+			color: 'red',
+			points: [
+				[0.1, 0.2],
+				[0.3, 0.4],
+			],
+		};
+
+		expect(parseMessage(encodeMessage({ type: 'ink', op: 'draw', shape }))).toEqual({ type: 'ink', op: 'draw', shape });
+		expect(parseMessage(encodeMessage({ type: 'ink', op: 'erase', id: 's1' }))).toEqual({ type: 'ink', op: 'erase', id: 's1' });
+		expect(parseMessage(encodeMessage({ type: 'ink', op: 'clear' }))).toEqual({ type: 'ink', op: 'clear' });
+	});
+
+	it('drops ink it cannot draw or act on', () => {
+		expect(parseMessage(raw('{"type":"ink"}'))).toBeNull();
+		expect(parseMessage(raw('{"type":"ink","op":"erase"}'))).toBeNull();
+		expect(parseMessage(raw('{"type":"ink","op":"draw","shape":{"id":"s1","tool":"sticker","color":"red","points":[[0,0]]}}'))).toBeNull();
 	});
 
 	// Other clients, older or newer, share the channel: whatever this one cannot act on is dropped, not thrown on.
@@ -96,5 +120,61 @@ describe('reactions', () => {
 
 		const reactions = [live];
 		expect(sweepReactions(reactions, 1000)).toBe(reactions);
+	});
+});
+
+describe('ink', () => {
+	const line: InkShape = {
+		id: 'line',
+		tool: 'line',
+		color: 'red',
+		points: [
+			[0, 0],
+			[0.5, 0.5],
+		],
+	};
+	const longer: InkShape = {
+		...line,
+		points: [
+			[0, 0],
+			[1, 1],
+		],
+	};
+	const circle: InkShape = {
+		id: 'circle',
+		tool: 'circle',
+		color: 'blue',
+		points: [
+			[0, 0],
+			[1, 1],
+		],
+	};
+
+	it('files each drawing under whoever drew it', () => {
+		const ink = applyInk(applyInk({}, 'ada', { type: 'ink', op: 'draw', shape: line }), 'bob', { type: 'ink', op: 'draw', shape: circle });
+
+		expect(ink).toEqual({ ada: [line], bob: [circle] });
+	});
+
+	// A shape still being drawn arrives again and again as it grows.
+	it('replaces a shape drawn again under the same id', () => {
+		const ink = applyInk({ ada: [line, circle] }, 'ada', { type: 'ink', op: 'draw', shape: longer });
+
+		expect(ink).toEqual({ ada: [longer, circle] });
+	});
+
+	it('erases one shape and leaves the rest', () => {
+		expect(applyInk({ ada: [line, circle] }, 'ada', { type: 'ink', op: 'erase', id: 'line' })).toEqual({ ada: [circle] });
+	});
+
+	it('touches nobody else when a sharer clears their drawing', () => {
+		expect(applyInk({ ada: [line], bob: [circle] }, 'ada', { type: 'ink', op: 'clear' })).toEqual({ bob: [circle] });
+	});
+
+	it('drops the drawing of someone who stopped sharing', () => {
+		const ink = { ada: [line] };
+
+		expect(dropInk(ink, 'ada')).toEqual({});
+		expect(dropInk(ink, 'bob')).toBe(ink);
 	});
 });

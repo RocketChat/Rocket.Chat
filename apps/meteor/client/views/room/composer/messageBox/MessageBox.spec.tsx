@@ -27,7 +27,7 @@ const createChatStub = () => {
 			chat.composer?.release();
 			chat.composer = composer;
 		},
-		currentEditingMessage: { getMID: () => undefined },
+		currentEditingMessage: { getMID: jest.fn(() => undefined) },
 		action: { start: jest.fn(), stop: jest.fn(), performContinuously: jest.fn() },
 		emojiPicker: { open: jest.fn(), close: jest.fn() },
 		flows: {},
@@ -66,6 +66,20 @@ afterEach(() => {
 });
 
 describe('MessageBox drafts', () => {
+	it('keeps the draft and caret when the chat instance changes', async () => {
+		const user = userEvent.setup();
+		const onSend = jest.fn();
+		const { rerender } = renderMessageBox(onSend, jest.fn());
+		const input = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(input, 'draft.{ArrowLeft}');
+
+		(useChat as jest.Mock).mockReturnValue(createChatStub());
+		rerender(<MessageBox showFormattingTips={false} onSend={onSend} />);
+
+		await user.keyboard('s');
+		expect(input).toHaveValue('drafts.');
+	});
+
 	it('should not discard a newer draft when a pending send resolves after the room changed', async () => {
 		const user = userEvent.setup();
 		const endpointHandler = jest.fn(() => null);
@@ -191,6 +205,90 @@ describe('MessageBox paste', () => {
 		await user.paste(clipboardData as unknown as DataTransfer);
 
 		expect(handleUploadFiles).not.toHaveBeenCalled();
+	});
+});
+
+describe('MessageBox draft that arrives after it mounted', () => {
+	const arrive = (view: ReturnType<typeof renderMessageBox>) => {
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', draft: 'late draft' });
+		view.rerender(<MessageBox showFormattingTips={false} onSend={jest.fn()} />);
+	};
+
+	const renderPending = () => {
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', hadDraft: true });
+		return renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+	};
+
+	it('should show it when the user changed nothing', () => {
+		const view = renderPending();
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('late draft');
+	});
+
+	it('should not replace what the user typed', async () => {
+		const user = userEvent.setup();
+		const view = renderPending();
+		await user.type(screen.getByRole('textbox', { name: 'Message #general' }), 'typed');
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('typed');
+	});
+
+	it('should not replace the text of a message that is being edited', () => {
+		const view = renderPending();
+		view.chat.composer?.setEditingMode(true);
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should not replace the composer while an edit of a message is current', () => {
+		const view = renderPending();
+		(view.chat.currentEditingMessage.getMID as jest.Mock).mockReturnValue('edited-message');
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should not replace the composer while a message is quoted', async () => {
+		const view = renderPending();
+		await act(async () => {
+			await view.chat.composer?.quoteMessage({
+				_id: 'quoted',
+				rid: 'rid',
+				msg: 'quoted',
+				ts: new Date(),
+				u: { _id: 'u', username: 'u' },
+			} as never);
+		});
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should keep the composer mounted and not move the focus', () => {
+		const view = renderPending();
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		const outside = document.createElement('input');
+		document.body.appendChild(outside);
+		outside.focus();
+		const api = view.chat.composer;
+
+		arrive(view);
+
+		expect(composer).toHaveValue('late draft');
+		expect(view.chat.composer).toBe(api);
+		expect(outside).toHaveFocus();
+		outside.remove();
 	});
 });
 

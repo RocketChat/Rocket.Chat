@@ -14,8 +14,15 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@codemirror/autocomplete": "^6.7.1",
+		"@codemirror/commands": "^6.2.4",
 		"@codemirror/lang-javascript": "^6.2.5",
 		"@codemirror/lang-json": "^6.0.2",
+		"@codemirror/language": "^6.7.0",
+		"@codemirror/lint": "^6.2.1",
+		"@codemirror/search": "^6.4.0",
+		"@codemirror/state": "^6.4.1",
+		"@codemirror/view": "^6.34.1",
 		"@hello-pangea/dnd": "^17.0.0",
 		"@lezer/highlight": "^1.2.5",
 		"@rocket.chat/core-typings": "workspace:^",
@@ -32,6 +39,9 @@
 		"@rocket.chat/ui-contexts": "workspace:~",
 		"@tanstack/react-query": "~5.65.1",
 		"codemirror": "^6.0.2",
+		"date-fns": "~4.1.0",
+		"json5": "^2.2.3",
+		"lodash": "^4.18.1",
 		"prettier": "~3.9.10",
 		"rc-scrollbars": "^1.1.6",
 		"react": "~19.2.9",
@@ -39,16 +49,18 @@
 		"react-router-dom": "^7.18.7",
 		"react-split-pane": "^3.2.0",
 		"react-virtuoso": "~4.18.26",
-		"reactflow": "^11.11.4"
+		"reactflow": "^11.11.4",
+		"uuid": "~11.1.1"
 	},
 	"devDependencies": {
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@rocket.chat/ui-kit": "workspace:~",
 		"@types/lodash": "~4.17.28",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"@vitejs/plugin-react": "~6.0.5",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"vite": "~8.2.6"
 	},
 	"volta": {

@@ -1,9 +1,10 @@
 import type { IMessage, ITranslatedMessage } from '@rocket.chat/core-typings';
-import { isEditedMessage, isE2EEMessage, isE2EEPinnedMessage } from '@rocket.chat/core-typings';
+import { isEditedMessage } from '@rocket.chat/core-typings';
 import { MessageStatusIndicator, MessageStatusIndicatorItem } from '@rocket.chat/fuselage';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { getE2EEMessageProtection } from '../../hooks/useE2EEProtection';
 import { useMessageDateFormatter, useShowStarred, useShowTranslated, useShowFollowing } from './list/MessageListContext';
 
 export type StatusIndicatorsProps = {
@@ -16,7 +17,7 @@ const StatusIndicators = ({ message }: StatusIndicatorsProps) => {
 	const starred = useShowStarred({ message });
 	const following = useShowFollowing({ message });
 
-	const isEncryptedMessage = isE2EEMessage(message) || isE2EEPinnedMessage(message);
+	const protection = getE2EEMessageProtection(message);
 
 	const uid = useUserId();
 
@@ -45,7 +46,7 @@ const StatusIndicators = ({ message }: StatusIndicatorsProps) => {
 			)}
 			{message.pinned && <MessageStatusIndicatorItem name='pin' title={t('Message_has_been_pinned')} />}
 
-			{isEncryptedMessage && <MessageStatusIndicatorItem name='key' />}
+			{protection !== 'none' && <MessageStatusIndicatorItem name='key' />}
 
 			{starred && <MessageStatusIndicatorItem name='star-filled' title={t('Message_has_been_starred')} />}
 		</MessageStatusIndicator>

@@ -1,7 +1,7 @@
 import { Base64 } from '@rocket.chat/base64';
 
 type DecryptedFileParams = {
-	encryption: { key: JsonWebKey; iv: string };
+	encryption?: { key: JsonWebKey; iv: string };
 	name?: string;
 	type?: string;
 };

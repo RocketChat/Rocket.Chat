@@ -22,6 +22,8 @@ import { availabilityErrors } from '../../../lib/videoConference/constants';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import type { BackgroundEffectsManifest } from '../../lib/video-conference/backgroundEffectsCatalogue';
+import { getBackgroundEffectsCatalogue } from '../../lib/video-conference/backgroundEffectsCatalogue';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
 import { getPaginationItems } from '../lib/getPaginationItems';
@@ -174,13 +176,39 @@ const capabilitiesResponseSchema = ajv.compile<{ providerName: string; capabilit
 	additionalProperties: true,
 });
 
+const backgroundEffectsResponseSchema = ajv.compile<BackgroundEffectsManifest>({
+	type: 'object',
+	properties: {
+		runtime: { type: 'string' },
+		model: { type: 'string' },
+		presets: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { id: { type: 'string' }, path: { type: 'string' } },
+				required: ['id', 'path'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['runtime', 'model', 'presets', 'success'],
+	additionalProperties: false,
+});
+
 API.v1.post(
 	'video-conference.start',
 	{
 		summary: 'Start Video Conference',
 		tags: ['Video Conference'],
-		description:
-			'Use this endpoint to begin a video call in a specific room. Rate limiting: 3 requests per 60000ms. Permission required: `call-management`.',
+		description: `Use this endpoint to begin a video call in a specific room. Rate limiting: 3 requests per 60000ms. Permission required: \`call-management\`.
+
+In a federated room, only a user joined to the room can start a call; anyone else is refused with \`error-videoconf-federation-non-member\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Refuses a user who is not joined to a federated room with \`error-videoconf-federation-non-member\`. |`,
 		examples: {
 			body: {
 				'Example 1': {
@@ -260,6 +288,10 @@ API.v1.post(
 				},
 			});
 		} catch (e) {
+			// A federated room refusing the call is the answer itself, not a provider problem to diagnose.
+			if (e instanceof Error && e.message.startsWith('error-videoconf-federation-')) {
+				return API.v1.failure(e.message);
+			}
 			return API.v1.failure(await VideoConf.diagnoseProvider(userId, roomId));
 		}
 	},
@@ -272,11 +304,12 @@ API.v1.post(
 		tags: ['Video Conference'],
 		description: `Join a specific video conference. Rate limiting: 2 requests per 5000ms. This endpoint also allows anonymous access for guest users.
 
-Members of the conference can join it even without access to the conference's room. For providers that render the call embedded in Rocket.Chat, \`url\` is returned empty.
+Members of the conference can join it even without access to the conference's room, except in a federated room, where a user not joined to the room is refused with \`error-videoconf-federation-non-member\`. For providers that render the call embedded in Rocket.Chat, \`url\` is returned empty.
 
 ### Changelog
 | Version | Description |
 | ------- | ----------- |
+| 9.2.0   | Refuses a user who is not joined to the room of a federated call with \`error-videoconf-federation-non-member\`. |
 | 8.9.0   | Added \`callId\` and \`rid\`, and an empty \`url\` for embedded providers. |`,
 		examples: {
 			body: {
@@ -355,6 +388,10 @@ Members of the conference can join it even without access to the conference's ro
 				...(state?.mic !== undefined ? { mic: state.mic } : {}),
 			});
 		} catch (e) {
+			// A federated room refusing the user is the answer itself, not a provider problem to diagnose.
+			if (e instanceof Error && e.message.startsWith('error-videoconf-federation-')) {
+				return API.v1.failure(e.message);
+			}
 			if (userId) {
 				return API.v1.failure(await VideoConf.diagnoseProvider(userId, call.rid, call.providerName));
 			}
@@ -440,11 +477,12 @@ API.v1.post(
 		tags: ['Video Conference'],
 		description: `Records that you declined the call. Only your own membership is updated; the call keeps running for everyone else, and you can still join it later.
 
-You must be a member of the conference or have access to the conference's room or discussion. Requests are limited to 10 per minute per client IP address.
+You must be a member of the conference or have access to the conference's room or discussion. In a federated room, a user who is not a member of the conference must be joined to the room, or is refused with \`error-videoconf-federation-non-member\`. Requests are limited to 10 per minute per client IP address.
 
 ### Changelog
 | Version | Description |
 | ------- | ----------- |
+| 9.2.0   | Refuses a user who is neither a member of a federated conference nor joined to its room with \`error-videoconf-federation-non-member\`. |
 | 8.9.0   | Added       |`,
 		examples: {
 			body: {
@@ -730,11 +768,14 @@ API.v1.post(
 
 The response lists the user IDs of the members that were added. Users who are already members, usernames that do not exist, and calls that have ended result in no additions.
 
+In a federated room, only users joined to the room can be added: if any user to add is not, the whole request is refused with \`error-videoconf-federation-non-member\` and nobody is added. An invitation to the room is not enough.
+
 You must be a member of the conference or have access to the conference's room or discussion. Requests are limited to 5 per minute per client IP address.
 
 ### Changelog
 | Version | Description |
 | ------- | ----------- |
+| 9.2.0   | Refuses users who are not joined to the room of a federated call with \`error-videoconf-federation-non-member\`. |
 | 8.9.0   | Added       |`,
 		examples: {
 			body: {
@@ -1020,9 +1061,6 @@ You must be a member of the conference or have access to the conference's room o
 				},
 			},
 		},
-		parameterDescriptions: {
-			callId: 'Enter the call ID.',
-		},
 		authRequired: true,
 		query: isVideoConfInfoProps,
 		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 3000 },
@@ -1217,13 +1255,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'Enter the room ID for which you want to view the list of video conferences. Make sure that you have access to the room.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isVideoConfListProps,
 		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 1000 },
@@ -1352,5 +1383,48 @@ Rate limiting: 3 requests per 1000ms`,
 		const data = await VideoConf.listCapabilities();
 
 		return API.v1.success(data);
+	},
+);
+
+API.v1.get(
+	'video-conference.backgroundEffects',
+	{
+		summary: 'Get Video Conference Background Effects Files',
+		tags: ['Video Conference'],
+		description: `Get the paths of the files the native video conference client needs to apply background effects: the segmentation runtime, the segmentation model and the preset background pictures. Each path is relative to the site's root and carries the version of the file it serves, so the files can be cached for a year.
+
+Rate limiting: 3 requests per 1000ms`,
+		examples: {
+			response: {
+				200: {
+					runtime: 'video-conference/background-effects/runtime/0.10.14',
+					model: 'video-conference/background-effects/model/0123456789abcdef/selfie_segmenter.tflite',
+					presets: [
+						{ id: 'dusk-light', path: 'video-conference/background-effects/presets/0123456789abcdef/dusk-light.jpg' },
+						{ id: 'dusk-dark', path: 'video-conference/background-effects/presets/fedcba9876543210/dusk-dark.jpg' },
+					],
+					success: true,
+				},
+				400: {
+					success: false,
+					error: 'background-effects-not-available',
+				},
+			},
+		},
+		authRequired: true,
+		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 1000 },
+		response: {
+			200: backgroundEffectsResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+		},
+	},
+	async function action() {
+		const catalogue = await getBackgroundEffectsCatalogue().catch(() => undefined);
+		if (!catalogue) {
+			return API.v1.failure('background-effects-not-available');
+		}
+
+		return API.v1.success(catalogue.manifest);
 	},
 );

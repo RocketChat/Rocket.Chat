@@ -2,8 +2,10 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { ajv, isAppLogsExportProps } from '@rocket.chat/rest-typings';
 import { parseCookie } from 'cookie';
 import { json2csv } from 'json-2-csv';
+import * as z from 'zod';
 
 import { APIClass } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import type { APIActionContext } from '../../../../../server/api/router';
 import type { AppsRestApi } from '../rest';
 import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
@@ -51,6 +53,7 @@ export const registerAppLogsExportHandler = ({ api, _manager, _orch }: AppsRestA
 		{
 			summary: 'Export App Logs',
 			tags: ['Apps'],
+			params: documentedParameters({ id: z.string().describe('ID of the app whose logs are exported.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsExportProps,

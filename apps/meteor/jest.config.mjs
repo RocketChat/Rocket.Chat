@@ -11,13 +11,12 @@ export default {
 			testMatch: ['<rootDir>/**/client/**/*.spec.[jt]s?(x)'],
 
 			moduleNameMapper: {
-				'^react($|/.+)': '<rootDir>/node_modules/react$1',
-				'^react-virtuoso($|/.+)': '<rootDir>/node_modules/react-virtuoso$1',
-				'^react-dom($|/.+)': '<rootDir>/node_modules/react-dom$1',
-				'^react-i18next($|/.+)': '<rootDir>/node_modules/react-i18next$1',
-				'^@rocket.chat/([^/]+)$': '<rootDir>/node_modules/@rocket.chat/$1',
-				'^@tanstack/(.+)': '<rootDir>/node_modules/@tanstack/$1',
-				'^meteor/(.*)': '<rootDir>/tests/mocks/client/meteor.ts',
+				'^react($|/.+)': '<rootDir>/../../node_modules/react$1',
+				'^react-virtuoso($|/.+)': '<rootDir>/../../node_modules/react-virtuoso$1',
+				'^react-dom($|/.+)': '<rootDir>/../../node_modules/react-dom$1',
+				'^react-i18next($|/.+)': '<rootDir>/../../node_modules/react-i18next$1',
+				'^@rocket.chat/([^/]+)$': '<rootDir>/../../node_modules/@rocket.chat/$1',
+				'^@tanstack/(.+)': '<rootDir>/../../node_modules/@tanstack/$1',
 			},
 
 			coveragePathIgnorePatterns: ['<rootDir>/tests/', '/node_modules/'],

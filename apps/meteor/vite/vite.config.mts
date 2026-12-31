@@ -26,7 +26,6 @@ const monorepoRoot = resolve(appRoot, '../..');
 const require = createRequire(import.meta.url);
 const swiperRoot = dirname(require.resolve('swiper/package.json'));
 
-// Replaces the rocketchat:version Meteor compiler plugin for `rocketchat.info`.
 const rocketchatInfo = (): Plugin => {
 	const virtualId = '\0rocketchat-info';
 
@@ -90,7 +89,7 @@ const coverage = (): Plugin => {
 };
 
 // A production install has the peer and dev dependencies of workspace packages only in the app, so an import a
-// package compiled from source cannot resolve from its own folder is resolved from the app, as Meteor's build does.
+// package compiled from source cannot resolve from its own folder is resolved from the app.
 const appFallbackResolve = (): Plugin => ({
 	name: 'rocketchat-app-fallback-resolve',
 	enforce: 'pre',
@@ -104,7 +103,7 @@ const appFallbackResolve = (): Plugin => ({
 
 // A package reached through both `import` and `require` (Fuselage ships CommonJS only) would otherwise be bundled
 // twice, once per format, and the two copies don't share React contexts (react-aria's overlays, for one). Resolving
-// `require` like `import` loads each package once, as Meteor's build does.
+// `require` like `import` loads each package once.
 const singlePackageFormat = (): Plugin => ({
 	name: 'rocketchat-single-package-format',
 	apply: 'build',
@@ -287,6 +286,7 @@ const serverRoutes = [
 	'/assets',
 	'/livechat',
 	'/theme.css',
+	'/video-conference/background-effects',
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
@@ -403,6 +403,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/core-typings',
 	'@rocket.chat/css-in-js',
 	'@rocket.chat/ddp-client',
+	'@rocket.chat/ddp-client/e2ee',
 	'@rocket.chat/emitter',
 	'@rocket.chat/favicon',
 	'@rocket.chat/fuselage',
@@ -466,7 +467,6 @@ export default defineConfig({
 	],
 	resolve: {
 		alias: [
-			{ find: /^meteor\/.*$/, replacement: join(here, 'shims/meteor.ts') },
 			// Source reaches into swiper's internals through deep paths its `exports` field does not list.
 			{ find: /^swiper\/swiper-react\.mjs$/, replacement: join(swiperRoot, 'swiper-react.mjs') },
 			{ find: /^swiper\/modules\/index\.mjs$/, replacement: join(swiperRoot, 'modules/index.mjs') },
@@ -506,11 +506,12 @@ export default defineConfig({
 		},
 	},
 	optimizeDeps: {
+		// The scan would otherwise also read the pages a client build left in `dist`.
+		entries: ['index.html'],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {
 		port: Number(process.env.PORT) || 3000,
-		// Same default as the Meteor server this replaces in dev.
 		host: process.env.BIND_IP || '0.0.0.0',
 		// Comma-separated hostnames to accept behind a reverse proxy (e.g. a federation test domain).
 		allowedHosts: process.env.RC_DEV_ALLOWED_HOSTS?.split(','),
@@ -528,7 +529,7 @@ export default defineConfig({
 		// `/assets` is a server route (logos, favicons), proxied in dev and preview.
 		assetsDir: 'bundle',
 		emptyOutDir: true,
-		// Minify stylesheets without rewriting their values, so they render as the Meteor build ships them.
+		// Minify stylesheets without rewriting their values, so they render as written.
 		cssMinify: 'esbuild',
 		// The server's images ship without the maps, so its chunks must not point browsers at them; the build tarball
 		// keeps them for loading by hand (see docs/features/web-client-hosting.md).
