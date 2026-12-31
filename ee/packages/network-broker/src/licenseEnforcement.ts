@@ -8,7 +8,7 @@ export type ServiceNodes = { name: string; nodes: string[] };
 export type LicenseEnforcementOptions = {
 	serviceName: string;
 	nodeID: string;
-	hasValidLicense(): Promise<boolean>;
+	hasScalabilityModule(): Promise<boolean>;
 	listServices(): Promise<ServiceNodes[]>;
 	fatal(message: string): void;
 };
@@ -40,7 +40,7 @@ export function shouldShutdown(serviceName: string, nodeID: string, services: Se
 export function startLicenseEnforcement({
 	serviceName,
 	nodeID,
-	hasValidLicense,
+	hasScalabilityModule,
 	listServices,
 	fatal,
 }: LicenseEnforcementOptions): () => void {
@@ -48,7 +48,7 @@ export function startLicenseEnforcement({
 
 	const check = async (): Promise<void> => {
 		try {
-			if (await hasValidLicense()) {
+			if (await hasScalabilityModule()) {
 				checkFails = 0;
 				return;
 			}
