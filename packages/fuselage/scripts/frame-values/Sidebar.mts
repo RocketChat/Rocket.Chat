@@ -135,6 +135,8 @@ const generateBanner = () => {
 	return [
 		constant('bannerFrame', frame),
 		constant('bannerTones', tones),
+		// A column of flex items is as tall as their own line heights; inline actions would size by the font's metrics
+		constant('contentFrame', webDefaults({ render: 'div', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' })),
 		constant('titleFrame', textFrame({ render: 'h5', display: 'block', margin: 0, padding: 0, ...fontScale('h5') })),
 		constant('addonFrame', webDefaults({ render: 'div', display: 'flex', alignItems: 'center' })),
 	].join('\n\n');

@@ -53,6 +53,16 @@ const bannerTones = {
 	},
 } as const;
 
+const contentFrame = {
+	display: 'flex',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
+	flexShrink: 1,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+} as const;
+
 const titleFrame = {
 	flexBasis: 'auto',
 	whiteSpace: 'inherit',
@@ -91,6 +101,10 @@ const BannerFrame = styled(View, {
 	},
 });
 
+const ContentFrame = styled(View, {
+	...contentFrame,
+});
+
 const TitleFrame = styled(Text, {
 	...titleFrame,
 });
@@ -118,10 +132,10 @@ export const SidebarBanner = (props: SidebarBannerProps) => {
 				/>
 			}
 		>
-			<div className='rcx-box rcx-box--full rcx-sidebar-banner__content'>
+			<ContentFrame className='rcx-box rcx-box--full rcx-sidebar-banner__content'>
 				{title && <TitleFrame className='rcx-box rcx-box--full rcx-sidebar-banner__title'>{title}</TitleFrame>}
 				{children}
-			</div>
+			</ContentFrame>
 			<AddonFrame className='rcx-box rcx-box--full rcx-sidebar-banner__addon'>
 				{addon}
 				{onClose && <IconButton aria-label={closeLabel} onClick={onClose} size='tiny' icon='cross' />}

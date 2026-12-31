@@ -27,7 +27,8 @@ export const selectionFrames = ({ prefix, radius, fake }: SelectionControl) => {
 		minHeight: 'auto',
 		position: 'relative',
 		display: 'inline-flex',
-		verticalAlign: 'middle',
+		// `middle` sizes the line by the font's metrics, which differ between browsers; `top` does not, as in Button
+		verticalAlign: 'top',
 		cursor: 'pointer',
 		outlineWidth: 0,
 	};
