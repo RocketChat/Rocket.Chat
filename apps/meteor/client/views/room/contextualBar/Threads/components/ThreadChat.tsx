@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import DropTargetOverlay from '../../../body/DropTargetOverlay';
 import { useFileUploadDropTarget } from '../../../body/hooks/useFileUploadDropTarget';
 import ComposerContainer from '../../../composer/ComposerContainer';
-import RoomComposer from '../../../composer/RoomComposer/RoomComposer';
+import RoomComposer from '../../../composer/layout/RoomComposer';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
 import MessageListErrorBoundary from '../../../MessageList/MessageListErrorBoundary';

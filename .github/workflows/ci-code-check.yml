@@ -50,7 +50,7 @@ jobs:
         run: node scripts/scan-style-props.mjs --max 0 "$RUNNER_TEMP/style-props-findings.json"
 
       - name: Raw layout elements in screens
-        run: node scripts/scan-raw-layout.mjs --max 73 "$RUNNER_TEMP/raw-layout-findings.json"
+        run: node scripts/scan-raw-layout.mjs --max 46 "$RUNNER_TEMP/raw-layout-findings.json"
 
       - name: Browser reach in screens
         run: node scripts/scan-view-isolation.mjs --max 38 --max-hook 23 --max-exempt 103 "$RUNNER_TEMP/view-isolation-findings.json"

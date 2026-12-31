@@ -71,7 +71,8 @@ button.rcx-item-group-title:focus-visible::after,
 
 // The surface a pinned header paints to hide what scrolls under it: the one its holder declares, which a custom property
 // carries and a frame cannot name. A frame holds only the hover surface.
-.rcx-item-group-header--sticky {
+// A tinted header paints its own surface instead.
+.rcx-item-group-header--sticky:not(.rcx-item-group-header--tinted) {
 	background-color: var(--rcx-surface, #{colors.surface(light)});
 }
 

@@ -228,6 +228,10 @@ export type ItemGroupHeaderContract = ItemPartContract & {
 	 * Shows the hover surface, for a header whose title is a button.
 	 */
 	interactive?: boolean;
+	/**
+	 * Paints the header with the tint surface, setting it apart from the rows under it, as at the top of a popup's list.
+	 */
+	tinted?: boolean;
 };
 
 export type ItemGroupTitleContract = ItemPartContract;

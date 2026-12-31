@@ -139,6 +139,30 @@ const itemGroupHeaderSurfaces = {
 			hover: 'rcx-surface-hover',
 		},
 	},
+	'tinted': {
+		backgroundColor: 'rcx-surface-tint',
+	},
+	'sticky-tinted': {
+		position: 'sticky',
+		zIndex: 'overlap',
+		top: 0,
+		backgroundColor: 'rcx-surface-tint',
+	},
+	'interactive-tinted': {
+		backgroundColor: {
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
+		},
+	},
+	'sticky-interactive-tinted': {
+		position: 'sticky',
+		zIndex: 'overlap',
+		top: 0,
+		backgroundColor: {
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
+		},
+	},
 } as const;
 
 // end of generated
@@ -153,18 +177,16 @@ const ItemGroupHeaderFrame = styled(View, {
 	},
 });
 
-const surfaceOf = (sticky: boolean | undefined, interactive: boolean | undefined) => {
-	if (sticky) {
-		return interactive ? 'sticky-interactive' : 'sticky';
-	}
-	return interactive ? 'interactive' : undefined;
+const surfaceOf = (sticky: boolean | undefined, interactive: boolean | undefined, tinted: boolean | undefined) => {
+	const surface = [sticky && 'sticky', interactive && 'interactive', tinted && 'tinted'].filter(Boolean).join('-');
+	return (surface || undefined) as keyof typeof itemGroupHeaderSurfaces | undefined;
 };
 
 /**
  * The label row of a group, such as Favorites, Recent or Moderators. It holds an `ItemGroupTitle` and optional trailing content.
  */
 const ItemGroupHeader = (props: ItemGroupHeaderProps) => {
-	const { is = 'div', inset = 'none', insetBlock = 'none', sticky, children } = props;
+	const { is = 'div', inset = 'none', insetBlock = 'none', sticky, tinted, children } = props;
 	const [holdsButton, setHoldsButton] = useState(false);
 	const interactive = props.interactive ?? holdsButton;
 
@@ -178,10 +200,11 @@ const ItemGroupHeader = (props: ItemGroupHeaderProps) => {
 			[`inset-${inset}`]: inset !== 'none',
 			[`inset-block-${insetBlock}`]: insetBlock !== 'none',
 			sticky: !!sticky,
+			tinted: !!tinted,
 		}),
 		props.className,
 	);
-	const surface = surfaceOf(sticky, interactive);
+	const surface = surfaceOf(sticky, interactive, tinted);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return (

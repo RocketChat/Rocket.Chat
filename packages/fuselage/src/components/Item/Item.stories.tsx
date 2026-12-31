@@ -613,6 +613,13 @@ export const GroupHeaders: Story = {
 				</ItemGroupHeader>
 				<RoomRow room={rooms[5]} viewMode='medium' inset='lg' />
 			</ItemGroup>
+			<Caption>Tinted, at the top of a popup&apos;s list</Caption>
+			<ItemGroup is='ul'>
+				<ItemGroupHeader is='li' aria-hidden inset='md' tinted>
+					<ItemGroupTitle>People</ItemGroupTitle>
+				</ItemGroupHeader>
+				<RoomRow room={rooms[0]} inset='md' />
+			</ItemGroup>
 			<Caption>As a heading, with actions</Caption>
 			<section aria-labelledby='favorites-title'>
 				<ItemGroupHeader>

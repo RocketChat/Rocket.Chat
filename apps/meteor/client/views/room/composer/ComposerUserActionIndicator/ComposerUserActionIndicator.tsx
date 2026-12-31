@@ -1,8 +1,9 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { useCallback, Fragment, useSyncExternalStore, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { UserAction, USER_ACTIVITIES } from '../../../../lib/UserAction';
+import ComposerActivityStatus from '../layout/ComposerActivityStatus';
 
 const maxUsernames = 5;
 
@@ -55,33 +56,27 @@ const ComposerUserActionIndicator = ({ rid, tmid }: ComposerUserActionIndicatorP
 	}, [roomAction]);
 
 	return (
-		<Box
-			role='status'
-			height='x20'
-			className='rc-message-box__activity-wrapper'
-			fontScale='c1'
-			color='annotation'
-			display='flex'
-			alignItems='center'
-		>
-			{actions.map(({ action, users }, index) => {
-				const shownUsers = users.length <= maxUsernames ? users : users.slice(0, maxUsernames - 1);
-				const hiddenUsersCount = users.length - shownUsers.length;
-				// The verb agrees with the listed subject (one person, two, or several), not with the total number of users
-				const subjectCount = Math.min(users.length, 3);
+		<ComposerActivityStatus>
+			<Text is='span' fontScale='c1' color='annotation'>
+				{actions.map(({ action, users }, index) => {
+					const shownUsers = users.length <= maxUsernames ? users : users.slice(0, maxUsernames - 1);
+					const hiddenUsersCount = users.length - shownUsers.length;
+					// The verb agrees with the listed subject (one person, two, or several), not with the total number of users
+					const subjectCount = Math.min(users.length, 3);
 
-				return (
-					<Fragment key={action}>
-						{index > 0 && ', '}
-						{t('User_activity', {
-							context: action,
-							count: subjectCount,
-							users: hiddenUsersCount ? [...shownUsers, t('User_activity_hidden_users', { count: hiddenUsersCount })] : shownUsers,
-						})}
-					</Fragment>
-				);
-			})}
-		</Box>
+					return (
+						<Fragment key={action}>
+							{index > 0 && ', '}
+							{t('User_activity', {
+								context: action,
+								count: subjectCount,
+								users: hiddenUsersCount ? [...shownUsers, t('User_activity_hidden_users', { count: hiddenUsersCount })] : shownUsers,
+							})}
+						</Fragment>
+					);
+				})}
+			</Text>
+		</ComposerActivityStatus>
 	);
 };
 
