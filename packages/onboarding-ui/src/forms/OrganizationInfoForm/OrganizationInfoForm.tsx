@@ -1,5 +1,17 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { FieldError, FieldLabel, FieldRow, FieldGroup, Field, ButtonGroup, Button, TextInput, Select, Box } from '@rocket.chat/fuselage';
+import {
+	FieldError,
+	FieldLabel,
+	FieldRow,
+	FieldGroup,
+	Field,
+	ButtonGroup,
+	Button,
+	TextInput,
+	Select,
+	SelectFiltered,
+	Box,
+} from '@rocket.chat/fuselage';
 import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { ActionLink, Form, FormContainer, FormFooter, FormHeader, FormSteps, FormSubtitle, FormTitle } from '@rocket.chat/layout';
 import type { ReactNode } from 'react';
@@ -177,7 +189,7 @@ const OrganizationInfoForm = ({
 								control={control}
 								rules={{ required: t('component.form.requiredField') }}
 								render={({ field }) => (
-									<Select
+									<SelectFiltered
 										{...field}
 										options={countryOptions}
 										placeholder={t('form.organizationInfoForm.fields.country.placeholder')}
