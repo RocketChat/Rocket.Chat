@@ -7,6 +7,7 @@ import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk'
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
 import { useUserIdStore } from '../lib/user';
 import { isRefusal } from '../lib/utils/isRefusal';
+import { revokeLoginToken } from './revokeLoginToken';
 
 type LoginResult = { id: string; token: string; tokenExpires?: Date | { $date: number } };
 
@@ -178,10 +179,40 @@ export const registerLoginWithMethod = (name: `loginWith${string}`, method: Logi
 
 export const getLoginWithMethod = (name: string): LoginWithFn | undefined => loginWithMethods.get(name);
 
-export const logout = async (): Promise<void> => {
+const LOGOUT_TIMEOUT = 5000;
+
+/** Runs the logout of the socket, giving up when the connection drops: the SDK would keep the call to send it again later. */
+const logOutOverSocket = async (): Promise<void> => {
+	const { connection, client } = getDdpSdk();
+	if (connection.status !== 'connected') {
+		return;
+	}
+
+	const cleanups: (() => void)[] = [];
+	const gaveUp = new Promise<void>((resolve) => {
+		const timer = setTimeout(resolve, LOGOUT_TIMEOUT);
+		cleanups.push(
+			() => clearTimeout(timer),
+			connection.once('disconnected', () => resolve()),
+		);
+	});
 	try {
-		await getDdpSdk().client.callAsyncWithOptions('logout', { wait: true });
+		await Promise.race([client.callAsyncWithOptions('logout', { wait: true }), gaveUp]);
 	} finally {
+		cleanups.forEach((cleanup) => cleanup());
+	}
+};
+
+export const logout = async (): Promise<void> => {
+	const token = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	const userId = getStoredItem(STORAGE_KEYS.USER_ID);
+	try {
+		await logOutOverSocket();
+	} finally {
+		// The server accepts a logout from a socket that is not logged in, so its answer does not say the token is gone.
+		if (userId && token) void revokeLoginToken(userId, token);
+		// Fails a login still waiting on this connection, which would otherwise bring the session back.
+		getDdpSdk().connection.close();
 		makeClientLoggedOut();
 	}
 };
