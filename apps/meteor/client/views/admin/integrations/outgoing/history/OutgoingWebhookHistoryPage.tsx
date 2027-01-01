@@ -1,9 +1,9 @@
 import { Button, ButtonGroup, Pagination } from '@rocket.chat/fuselage';
 import { CustomScrollbars, GenericNoResults, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useRouteParameter, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { sdk } from '../../../../../lib/SDKClient';
@@ -17,7 +17,10 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const { itemsPerPage, setItemsPerPage, current, setCurrent, itemsPerPageLabel, showingResultsLabel } = usePagination();
 
 	const [mounted, setMounted] = useState(false);
-	const [total, setTotal] = useState(0);
+	const [isClearing, setIsClearing] = useState(false);
+	const activeFetchIdsRef = useRef<Map<string, number>>(new Map());
+	const nextFetchIdRef = useRef(0);
+	const pendingInsertKeysRef = useRef<Set<string>>(new Set());
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -35,41 +38,68 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const fetchHistory = useEndpoint('GET', '/v1/integrations.history');
 
 	const queryKey = useMemo(() => ['integrations/history', id, itemsPerPage, current], [id, itemsPerPage, current]);
+	const queryKeyHash = useMemo(() => hashKey(queryKey), [queryKey]);
 
 	const queryClient = useQueryClient();
 
 	type HistoryData = Awaited<ReturnType<typeof fetchHistory>>;
 
-	const { data, isPending, refetch } = useQuery({
+	const { data, isPending, isFetching, refetch } = useQuery({
 		queryKey,
-		queryFn: async () => {
-			const result = fetchHistory(query);
-			setMounted(true);
-			return result;
+		queryFn: async ({ queryKey: currentQueryKey }) => {
+			const fetchId = ++nextFetchIdRef.current;
+			const requestKey = hashKey(currentQueryKey);
+			activeFetchIdsRef.current.set(requestKey, fetchId);
+			pendingInsertKeysRef.current.delete(requestKey);
+			try {
+				const result = await fetchHistory(query);
+				setMounted(true);
+				return result;
+			} finally {
+				if (activeFetchIdsRef.current.get(requestKey) === fetchId) {
+					activeFetchIdsRef.current.delete(requestKey);
+				}
+			}
 		},
 		gcTime: 99999,
 		staleTime: 99999,
 	});
 
 	const handleClearHistory = async (): Promise<void> => {
+		setIsClearing(true);
 		try {
 			await clearIntegrationHistory({ integrationId: id });
 			dispatchToastMessage({ type: 'success', message: t('Integration_History_Cleared') });
-			refetch();
-			setMounted(false);
+			await refetch();
 		} catch (e) {
 			dispatchToastMessage({ type: 'error', message: e });
+		} finally {
+			setIsClearing(false);
 		}
 	};
+
+	useEffect(() => {
+		if (!isFetching && pendingInsertKeysRef.current.has(queryKeyHash)) {
+			pendingInsertKeysRef.current.delete(queryKeyHash);
+			void refetch();
+		}
+	}, [isFetching, queryKeyHash, refetch]);
 
 	useEffect(() => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
-					setTotal((total) => total + 1);
+					if (activeFetchIdsRef.current.has(queryKeyHash)) {
+						pendingInsertKeysRef.current.add(queryKeyHash);
+						return;
+					}
+					if (!queryClient.getQueryData<HistoryData>(queryKey)) {
+						void refetch();
+						return;
+					}
 					queryClient.setQueryData<HistoryData>(queryKey, (oldData): HistoryData | undefined => {
 						if (!oldData || !integration.data) {
-							return;
+							return oldData;
 						}
 						return {
 							...oldData,
@@ -99,7 +129,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				}
 			}).stop;
 		}
-	}, [id, mounted, queryClient, queryKey, refetch]);
+	}, [id, mounted, queryClient, queryKey, queryKeyHash, refetch]);
 
 	return (
 		<Page flexDirection='column' {...props}>
@@ -108,7 +138,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				onClickBack={() => router.navigate(`/admin/integrations/edit/outgoing/${id}`)}
 			>
 				<ButtonGroup>
-					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={total === 0}>
+					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total || isClearing || isFetching}>
 						{t('clear_history')}
 					</Button>
 				</ButtonGroup>
