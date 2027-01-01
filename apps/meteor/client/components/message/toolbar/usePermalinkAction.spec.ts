@@ -168,4 +168,50 @@ describe('usePermalinkAction', () => {
 			tooltip: 'Action_not_available_encrypted_content',
 		});
 	});
+
+	describe('copying the link', () => {
+		const config: Parameters<typeof usePermalinkAction>[1] = {
+			id: 'permalink',
+			context: ['message', 'message-mobile'],
+			type: 'duplication',
+			order: 0,
+		};
+
+		const copyLink = async (writeText: () => Promise<void>) => {
+			Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+			const dispatchToastMessage = jest.fn();
+
+			const { result } = renderHook(() => usePermalinkAction(createMockMessage(), config, { room: createMockRoom() }), {
+				wrapper: mockAppRoot()
+					.withUser(user)
+					.withTranslations('en', 'core', { Copied: 'Copied' })
+					.withToastMessageDispatch(dispatchToastMessage)
+					.build(),
+			});
+			await result.current?.action(undefined as never);
+
+			return dispatchToastMessage;
+		};
+
+		afterEach(() => {
+			Reflect.deleteProperty(navigator, 'clipboard');
+		});
+
+		it('should confirm the copy once the link is in the clipboard', async () => {
+			const writeText = jest.fn().mockResolvedValue(undefined);
+
+			const dispatchToastMessage = await copyLink(writeText);
+
+			expect(writeText).toHaveBeenCalledWith('https://example.com/permalink');
+			expect(dispatchToastMessage.mock.calls).toEqual([[{ type: 'success', message: 'Copied' }]]);
+		});
+
+		it('should report the error instead of confirming when the browser rejects the copy', async () => {
+			const error = new DOMException('Write permission denied.', 'NotAllowedError');
+
+			const dispatchToastMessage = await copyLink(jest.fn().mockRejectedValue(error));
+
+			expect(dispatchToastMessage.mock.calls).toEqual([[{ type: 'error', message: error }]]);
+		});
+	});
 });
