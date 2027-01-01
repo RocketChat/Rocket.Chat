@@ -246,6 +246,17 @@ describe('api', () => {
 			expect((await deliveredEmail()).attachments).to.deep.equal(attachments);
 		});
 
+		it('should keep the attachments when an app returns the email from the hook', async () => {
+			const attachments = [{ filename: 'report.txt', content: 'file body' }];
+			triggerEvent.resolves({ ...email, subject: 'Changed by an app' });
+
+			await Mailer.sendNoWrap({ ...email, html: '<p>Body</p>', attachments });
+
+			const sent = await deliveredEmail();
+			expect(sent.subject).to.equal('Changed by an app');
+			expect(sent.attachments).to.deep.equal(attachments);
+		});
+
 		it('should reject an invalid recipient in a list before the Apps hook, the count and the delivery', async () => {
 			await expect(Mailer.send({ ...email, to: ['ana@example.com', 'not-an-address'], text: 'Hello' })).to.be.rejectedWith('invalid email');
 
