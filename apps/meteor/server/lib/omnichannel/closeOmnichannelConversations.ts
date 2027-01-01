@@ -5,6 +5,7 @@ import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
 import { closeRoom } from './closeRoom';
+import { livechatLogger } from './logger';
 
 type SubscribedRooms = {
 	rid: string;
@@ -27,7 +28,11 @@ export const closeOmnichannelConversations = async (
 
 	const promises: Promise<void>[] = [];
 	await roomsInfo.forEach((room) => {
-		promises.push(closeRoom({ user, room, comment }));
+		promises.push(
+			closeRoom({ user, room, comment }).catch((err) => {
+				livechatLogger.error({ msg: 'Failed to close the conversation of an agent', roomId: room._id, err });
+			}),
+		);
 	});
 
 	await Promise.all(promises);

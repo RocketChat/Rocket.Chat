@@ -28,6 +28,7 @@ import {
 	notifyOnLivechatDepartmentAgentChanged,
 	notifyOnUserChange,
 } from '../notifyListener';
+import { closeOmnichannelConversations } from '../omnichannel/closeOmnichannelConversations';
 import { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } from '../rooms/getRoomsWithSingleOwner';
 import { relinquishRoomOwnerships } from '../rooms/relinquishRoomOwnerships';
 import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
@@ -84,8 +85,12 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 
 	const subscribedRooms = await getSubscribedRoomsForUserWithDetails(userId);
 
-	if (shouldRemoveOrChangeOwner(subscribedRooms) && !confirmRelinquish) {
-		const rooms = await getUserSingleOwnedRooms(subscribedRooms);
+	// omnichannel conversations belong to the visitor, so they are closed and never removed along with the agent
+	const chatSubscribedRooms = subscribedRooms.filter(({ t }) => t !== 'l');
+	const livechatSubscribedRooms = subscribedRooms.filter(({ t }) => t === 'l');
+
+	if (shouldRemoveOrChangeOwner(chatSubscribedRooms) && !confirmRelinquish) {
+		const rooms = await getUserSingleOwnedRooms(chatSubscribedRooms);
 		throw new ClientSafeError('user-last-owner', '', rooms);
 	}
 
@@ -94,7 +99,12 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 	if (user.username != null) {
 		let userToReplaceWhenUnlinking: IUser | null = null;
 		const nameAlias = i18n.t('Removed_User');
-		deletedRooms = await relinquishRoomOwnerships(userId, subscribedRooms, true);
+
+		if (livechatSubscribedRooms.length) {
+			await closeOmnichannelConversations(user, livechatSubscribedRooms, deletedBy);
+		}
+
+		deletedRooms = await relinquishRoomOwnerships(userId, chatSubscribedRooms, true);
 
 		const messageErasureType = settings.get<'Delete' | 'Unlink' | 'Keep'>('Message_ErasureType');
 		switch (messageErasureType) {
