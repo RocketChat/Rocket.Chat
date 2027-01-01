@@ -18,9 +18,9 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 
 	const [mounted, setMounted] = useState(false);
 	const [isClearing, setIsClearing] = useState(false);
-	const activeFetchRef = useRef<{ id: number; key: string } | null>(null);
+	const activeFetchIdsRef = useRef<Map<string, number>>(new Map());
 	const nextFetchIdRef = useRef(0);
-	const pendingInsertKeyRef = useRef<string | null>(null);
+	const pendingInsertKeysRef = useRef<Set<string>>(new Set());
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -49,17 +49,15 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 		queryFn: async ({ queryKey: currentQueryKey }) => {
 			const fetchId = ++nextFetchIdRef.current;
 			const requestKey = hashKey(currentQueryKey);
-			activeFetchRef.current = { id: fetchId, key: requestKey };
-			if (pendingInsertKeyRef.current === requestKey) {
-				pendingInsertKeyRef.current = null;
-			}
+			activeFetchIdsRef.current.set(requestKey, fetchId);
+			pendingInsertKeysRef.current.delete(requestKey);
 			try {
 				const result = await fetchHistory(query);
 				setMounted(true);
 				return result;
 			} finally {
-				if (activeFetchRef.current?.id === fetchId) {
-					activeFetchRef.current = null;
+				if (activeFetchIdsRef.current.get(requestKey) === fetchId) {
+					activeFetchIdsRef.current.delete(requestKey);
 				}
 			}
 		},
@@ -81,8 +79,8 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	};
 
 	useEffect(() => {
-		if (!isFetching && pendingInsertKeyRef.current === queryKeyHash) {
-			pendingInsertKeyRef.current = null;
+		if (!isFetching && pendingInsertKeysRef.current.has(queryKeyHash)) {
+			pendingInsertKeysRef.current.delete(queryKeyHash);
 			void refetch();
 		}
 	}, [isFetching, queryKeyHash, refetch]);
@@ -91,8 +89,8 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
-					if (activeFetchRef.current?.key === queryKeyHash) {
-						pendingInsertKeyRef.current = queryKeyHash;
+					if (activeFetchIdsRef.current.has(queryKeyHash)) {
+						pendingInsertKeysRef.current.add(queryKeyHash);
 						return;
 					}
 					if (!queryClient.getQueryData<HistoryData>(queryKey)) {
