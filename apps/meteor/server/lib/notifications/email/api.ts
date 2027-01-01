@@ -178,11 +178,15 @@ export const sendNoWrap = async ({
 		void notifyOnSettingChanged(value);
 	}
 
-	const email = { to, from, replyTo, subject, html, text, headers, attachments };
+	const email = { to, from, replyTo, subject, html, text, headers };
 
 	const eventResult = await Apps.self?.triggerEvent(AppEvents.IPreEmailSent, { email });
 
-	setImmediate(() => sendMail(eventResult || email).catch((e) => console.error(e)));
+	// Read streams cannot cross the Apps IPC boundary, so the hook sees the email without the attachments
+	// and they are put back on whatever the hook returns.
+	const mail = attachments ? { ...(eventResult || email), attachments } : eventResult || email;
+
+	setImmediate(() => sendMail(mail).catch((e) => console.error(e)));
 };
 
 export const send = async ({
