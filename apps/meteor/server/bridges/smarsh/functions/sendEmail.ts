@@ -16,13 +16,18 @@ export const sendEmail = async (data: { files: string[]; subject: string; body: 
 
 	for (const fileId of data.files) {
 		const file = await Uploads.findOneById(fileId);
-		if (file?.store === 'rocketchat_uploads' || file?.store === 'fileSystem') {
-			const rs = await UploadFS.getStore(file.store).getReadStream(fileId, file);
-			attachments.push({
-				filename: file.name,
-				content: rs,
-			});
+		// `file.store` holds a store name such as `GridFS:Uploads` or `FileSystem:Uploads`; the collection name
+		// and the `fileSystem` alias the old check compared against never appear here, so no file was ever read.
+		const store = file?.store ? UploadFS.getStore(file.store) : undefined;
+
+		if (!store) {
+			continue;
 		}
+
+		attachments.push({
+			filename: file.name,
+			content: await store.getReadStream(fileId, file),
+		});
 	}
 
 	await Mailer.sendNoWrap({
