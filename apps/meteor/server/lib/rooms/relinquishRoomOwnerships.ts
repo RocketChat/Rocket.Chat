@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive, Team, Users } from '@rocket.chat/models';
+import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive, Team, TeamMember, Users } from '@rocket.chat/models';
 
 import { eraseRoomLooseValidation, eraseTeamOnRelinquishRoomOwnerships } from '../../api/lib/eraseTeam';
 import { FileUpload } from '../media/file-upload';
@@ -75,6 +75,11 @@ export const relinquishRoomOwnerships = async function (
 	for (const { newOwner, rid } of changeOwner) {
 		if (newOwner) {
 			await addUserRolesAsync(newOwner, ['owner'], rid);
+
+			const team = await Team.findOneByMainRoomId(rid, { projection: { _id: 1 } });
+			if (team) {
+				await TeamMember.updateRolesByTeamIdAndUserId(team._id, newOwner, ['owner']);
+			}
 		}
 	}
 

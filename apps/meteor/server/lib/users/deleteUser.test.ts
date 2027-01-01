@@ -66,6 +66,7 @@ describe('deleteUser', () => {
 	let Integrations: Record<string, sinon.SinonStub>;
 	let CalendarEvent: Record<string, sinon.SinonStub>;
 	let ExchangeCalendarSyncState: Record<string, sinon.SinonStub>;
+	let TeamMember: Record<string, sinon.SinonStub>;
 	let uploadsStore: Record<string, sinon.SinonStub>;
 	let avatarsStore: Record<string, sinon.SinonStub>;
 
@@ -97,6 +98,7 @@ describe('deleteUser', () => {
 		Integrations = { disableByUserId: sinon.stub(), disableByUsername: sinon.stub().resolves({ matchedCount: 0, modifiedCount: 0 }) };
 		CalendarEvent = { deleteByUserId: sinon.stub() };
 		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
+		TeamMember = { deleteByUserId: sinon.stub() };
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
 		Users.findOneById.withArgs('admin').resolves({ _id: 'admin' });
 		mockModel('Users', Users);
@@ -111,6 +113,7 @@ describe('deleteUser', () => {
 		mockModel('Integrations', Integrations);
 		mockModel('CalendarEvent', CalendarEvent);
 		mockModel('ExchangeCalendarSyncState', ExchangeCalendarSyncState);
+		mockModel('TeamMember', TeamMember);
 
 		uploadsStore = { deleteById: sinon.stub() };
 		avatarsStore = { deleteByName: sinon.stub() };
@@ -320,6 +323,13 @@ describe('deleteUser', () => {
 			updateGroupDMsName,
 			callbacksRun,
 		);
+	});
+
+	it('removes the user from every team after handing over the ownership', async () => {
+		await deleteUser('uid');
+
+		sinon.assert.calledOnceWithExactly(TeamMember.deleteByUserId, 'uid');
+		sinon.assert.callOrder(relinquishRoomOwnerships, TeamMember.deleteByUserId, Users.removeById);
 	});
 
 	it('notifies the integrations listening on the username when any of them is disabled', async () => {
