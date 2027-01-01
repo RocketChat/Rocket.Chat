@@ -238,6 +238,14 @@ describe('api', () => {
 			expect(sent.text).to.equal('Body');
 		});
 
+		it('should deliver the attachments a caller passes', async () => {
+			const attachments = [{ filename: 'report.txt', content: 'file body' }];
+
+			await Mailer.sendNoWrap({ ...email, html: '<p>Body</p>', attachments });
+
+			expect((await deliveredEmail()).attachments).to.deep.equal(attachments);
+		});
+
 		it('should reject an invalid recipient in a list before the Apps hook, the count and the delivery', async () => {
 			await expect(Mailer.send({ ...email, to: ['ana@example.com', 'not-an-address'], text: 'Hello' })).to.be.rejectedWith('invalid email');
 
