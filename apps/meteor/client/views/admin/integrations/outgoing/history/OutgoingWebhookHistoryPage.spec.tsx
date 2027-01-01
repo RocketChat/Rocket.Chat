@@ -36,7 +36,10 @@ const renderPage = (getHistory: jest.Mock) => {
 	return render(<OutgoingWebhookHistoryPage />, {
 		wrapper: mockAppRoot()
 			.withRouteParameter('id', 'integration-1')
-			.withEndpoint('GET', '/v1/integrations.history', getHistory)
+			.withEndpoint('GET', '/v1/integrations.history', (params) => {
+				expect(params.id).toBe('integration-1');
+				return getHistory(params);
+			})
 			.withEndpoint('POST', '/v1/integrations.clearHistory', mockClearHistory)
 			.withTranslations('en', 'core', {
 				clear_history: 'Clear history',
