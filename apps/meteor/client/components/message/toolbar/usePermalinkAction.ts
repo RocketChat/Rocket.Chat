@@ -26,7 +26,7 @@ export const usePermalinkAction = (
 		async action() {
 			try {
 				const permalink = await getPermaLink(message._id);
-				navigator.clipboard.writeText(permalink);
+				await navigator.clipboard.writeText(permalink);
 				dispatchToastMessage({ type: 'success', message: t('Copied') });
 			} catch (e) {
 				dispatchToastMessage({ type: 'error', message: e });

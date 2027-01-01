@@ -29,9 +29,13 @@ export const useCopyAction = (
 		context: ['message', 'message-mobile', 'threads', 'federated'],
 		type: 'duplication',
 		async action() {
-			const msgText = getMainMessageText(message).msg;
-			await navigator.clipboard.writeText(msgText);
-			dispatchToastMessage({ type: 'success', message: t('Copied') });
+			try {
+				const msgText = getMainMessageText(message).msg;
+				await navigator.clipboard.writeText(msgText);
+				dispatchToastMessage({ type: 'success', message: t('Copied') });
+			} catch (e) {
+				dispatchToastMessage({ type: 'error', message: e });
+			}
 		},
 		order: 6,
 		group: 'menu',
