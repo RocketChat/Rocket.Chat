@@ -83,9 +83,14 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 				type: 1,
 			},
 		});
-		for (const businessHour of businessHours) {
-			void this.closeBusinessHour(businessHour);
-		}
+		// Callers can act right after this, so the closes must be done when it returns.
+		await Promise.all(
+			businessHours.map((businessHour) =>
+				this.closeBusinessHour(businessHour).catch((err) => {
+					bhLogger.error({ msg: 'Error while closing business hour', businessHourId: businessHour._id, err });
+				}),
+			),
+		);
 	}
 
 	async afterSaveBusinessHours(businessHourData: ILivechatBusinessHour): Promise<void> {

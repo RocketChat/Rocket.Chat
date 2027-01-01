@@ -7,6 +7,7 @@ import sinon from 'sinon';
 const cursor = (docs: unknown[]) => ({ toArray: async () => docs });
 
 const openBusinessHourStub = sinon.stub();
+const closeBusinessHourStub = sinon.stub();
 const loggerErrorStub = sinon.stub();
 
 let behavior: any;
@@ -22,11 +23,18 @@ describe('[OC] MultipleBusinessHoursBehavior', () => {
 				makeAgentsUnavailableBasedOnBusinessHour: sinon.stub().resolves(),
 			},
 		});
+		mock.module('../../../../../server/lib/omnichannel/business-hour/closeBusinessHour', {
+			exports: { closeBusinessHour: closeBusinessHourStub },
+		});
 		mock.module('../../../../../server/settings', { exports: { settings: {} } });
 		mock.module('../logger', { exports: { bhLogger: { info: sinon.stub(), debug: sinon.stub(), error: loggerErrorStub } } });
 		mock.module('./Helper', { exports: { openBusinessHour: openBusinessHourStub, removeBusinessHourByAgentIds: sinon.stub() } });
 		mockModel('LivechatBusinessHours', {
 			findActiveAndOpenBusinessHoursByDay: async () => [
+				{ _id: 'failing', type: 'custom' },
+				{ _id: 'slow', type: 'custom' },
+			],
+			findActiveBusinessHoursToClose: async () => [
 				{ _id: 'failing', type: 'custom' },
 				{ _id: 'slow', type: 'custom' },
 			],
@@ -57,6 +65,28 @@ describe('[OC] MultipleBusinessHoursBehavior', () => {
 
 		finishOpening();
 		await start;
+		expect(loggerErrorStub.calledOnce).to.be.true;
+	});
+
+	it('should wait for every close, even when one fails', async () => {
+		loggerErrorStub.resetHistory();
+		let finishClosing!: () => void;
+		closeBusinessHourStub.onFirstCall().rejects(new Error('fail'));
+		closeBusinessHourStub.onSecondCall().returns(
+			new Promise<void>((resolve) => {
+				finishClosing = resolve;
+			}),
+		);
+		let closed = false;
+		const close = behavior.closeBusinessHoursByDayAndHour('Sunday', '07:00').then(() => {
+			closed = true;
+		});
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(closeBusinessHourStub.callCount).to.equal(2);
+		expect(closed).to.be.false;
+
+		finishClosing();
+		await close;
 		expect(loggerErrorStub.calledOnce).to.be.true;
 	});
 });

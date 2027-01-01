@@ -35,13 +35,20 @@ export class BusinessHourManager {
 		await this.createCronJobsForWorkHours();
 		this.setupCallbacks();
 		await this.cleanupDisabledDepartmentReferences();
+		const firstMinute = startOfMinute(new Date());
 		// Opening must use the hours of the current offset, or a restart on the day of a change opens at the old time.
+		let corrected = false;
 		try {
-			await this.startDaylightSavingTimeVerifier();
+			corrected = await this.startDaylightSavingTimeVerifier();
 		} catch (err) {
 			businessHourLogger.error({ msg: 'Error while verifying daylight saving time on start', err });
 		}
 		await this.behavior.onStartBusinessHours();
+		if (corrected) {
+			await this.closeCorrectedFinishesSince(firstMinute).catch((err) => {
+				businessHourLogger.error({ msg: 'Error while closing corrected business hours on start', err });
+			});
+		}
 		void this.registerDaylightSavingTimeCronJob();
 	}
 
@@ -278,16 +285,20 @@ export class BusinessHourManager {
 			return;
 		}
 		await this.behavior.onStartBusinessHours();
+		await this.closeCorrectedFinishesSince(firstMinute);
+	}
 
-		// A close job recreated during its own minute first runs next week, and the window is open through its finish minute.
-		// Correcting and re-evaluating can end in a later minute, so run every close since the start.
+	// A close job recreated during its own minute first runs next week, and the window is open through its finish minute.
+	// Correcting and re-evaluating can end in a later minute, so run every close since the start.
+	private async closeCorrectedFinishesSince(firstMinute: Date): Promise<void> {
 		const now = new Date();
 		const [workHours] = await this.behavior.findHoursToCreateJobs();
 		for (let minute = firstMinute; minute <= now; minute = addMinutes(minute, 1)) {
 			const day = format(minute, 'EEEE');
 			const hour = format(minute, 'HH:mm');
 			if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
-				await this.closeWorkHoursCallback(day, hour);
+				// Already logged; one failure must not keep the later closes open.
+				await this.closeWorkHoursCallback(day, hour).catch(() => undefined);
 			}
 		}
 	}

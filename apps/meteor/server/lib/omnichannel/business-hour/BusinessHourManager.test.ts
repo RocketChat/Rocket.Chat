@@ -135,6 +135,7 @@ describe('[OC] BusinessHourManager', () => {
 				}),
 			);
 			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([]);
 			const started = manager.startManager();
 			await new Promise((resolve) => setImmediate(resolve));
 			expect(verifier.called).to.be.true;
@@ -192,6 +193,53 @@ describe('[OC] BusinessHourManager', () => {
 				['Sunday', '07:00'],
 				['Sunday', '07:02'],
 			]);
+		});
+
+		it('should run the later closes when one close fails', async () => {
+			setTime('07:00:59');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			sinon.stub(manager.behavior, 'onStartBusinessHours').callsFake(async () => {
+				clock?.tick(62_000);
+			});
+			sinon
+				.stub(manager.behavior, 'findHoursToCreateJobs')
+				.resolves([{ start: [], finish: [{ day: 'Sunday', times: ['07:00', '07:02'] }] }]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour');
+			close.onFirstCall().rejects(new Error('fail'));
+			close.onSecondCall().resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(close.args).to.deep.equal([
+				['Sunday', '07:00'],
+				['Sunday', '07:02'],
+			]);
+			expect(loggerStub.calledOnce).to.be.true;
+		});
+
+		it('should close the business hours whose corrected close falls in the current minute when the manager starts', async () => {
+			setTime('07:00:00');
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'setupCallbacks');
+			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([{ start: [], finish: [{ day: 'Sunday', times: ['07:00'] }] }]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour').resolves();
+			await manager.startManager();
+			expect(close.calledOnceWithExactly('Sunday', '07:00')).to.be.true;
+			expect(onStart.calledBefore(close)).to.be.true;
+		});
+
+		it('should NOT close any business hours when the manager starts without a correction', async () => {
+			setTime('07:00:00');
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'setupCallbacks');
+			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(false);
+			sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([{ start: [], finish: [{ day: 'Sunday', times: ['07:00'] }] }]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour').resolves();
+			await manager.startManager();
+			expect(close.called).to.be.false;
 		});
 
 		it('should NOT close any business hours when no corrected close falls in the current minute', async () => {
