@@ -58,6 +58,11 @@ export const generateEml = async (): Promise<void> => {
 			const cursor = Messages.find(query);
 
 			for await (const message of cursor) {
+				// The author is looked up before any cell is written: a message whose account no longer exists used to
+				// return from the whole job, which dropped the rest of this room and every room after it, silently.
+				const sender = await Users.findOne({ _id: message.u._id });
+				const senderName = sender?.name ?? message.u.username ?? message.u._id;
+
 				rows.push(opentr);
 
 				// The timestamp
@@ -67,19 +72,15 @@ export const generateEml = async (): Promise<void> => {
 
 				// The sender
 				rows.push(open20td);
-				const sender = await Users.findOne({ _id: message.u._id });
-				if (!sender) {
-					return;
-				}
-				if (data.users.indexOf(sender?._id) === -1) {
+				if (sender && data.users.indexOf(sender._id) === -1) {
 					data.users.push(sender._id);
 				}
 
 				// Get the user's email, can be nothing if it is an unconfigured bot account (like rocket.cat)
-				if (sender.emails?.[0]?.address) {
-					rows.push(`${sender.name} &lt;${sender.emails[0].address}&gt;`);
+				if (sender?.emails?.[0]?.address) {
+					rows.push(`${senderName} &lt;${sender.emails[0].address}&gt;`);
 				} else {
-					rows.push(`${sender.name} &lt;${smarshMissingEmail}&gt;`);
+					rows.push(`${senderName} &lt;${smarshMissingEmail}&gt;`);
 				}
 				rows.push(closetd);
 
