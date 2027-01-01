@@ -394,8 +394,26 @@ describe('Omnichannel Queue processor', () => {
 			const queue = new OmnichannelQueue();
 			queue.running = true;
 			expect(await queue.execute()).to.be.undefined;
+			clearTimeout(queue.timeoutHandler);
 			expect(license.shouldPreventAction.calledOnce).to.be.true;
-			expect(queue.running).to.be.false;
+		});
+		it('should not process any queue while over mac limits, and resume once the limit no longer applies', async (t) => {
+			t.mock.timers.enable({ apis: ['setTimeout'] });
+			license.shouldPreventAction.returns(true);
+
+			const queue = new OmnichannelQueue();
+			queue.running = true;
+			queue.getActiveQueues = Sinon.stub().resolves([]);
+			const execute = Sinon.spy(queue, 'execute');
+
+			await queue.execute();
+			expect(queue.getActiveQueues.notCalled).to.be.true;
+
+			license.shouldPreventAction.returns(false);
+			t.mock.timers.tick(queue.delay());
+			await execute.lastCall.returnValue;
+
+			expect(queue.getActiveQueues.calledOnce).to.be.true;
 		});
 		it('should try to process a queue if license is not over mac limits', async () => {
 			license.shouldPreventAction.returns(false);

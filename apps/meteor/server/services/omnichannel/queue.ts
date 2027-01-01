@@ -90,8 +90,8 @@ export class OmnichannelQueue implements IOmnichannelQueue {
 			}
 
 			if (await License.shouldPreventAction('monthlyActiveContacts', 1)) {
-				queueLogger.debug('MAC limit reached. Queue wont execute');
-				this.running = false;
+				queueLogger.debug('MAC limit reached. Skipping this cycle');
+				this.scheduleExecution();
 				return;
 			}
 
