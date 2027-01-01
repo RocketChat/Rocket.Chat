@@ -124,7 +124,7 @@ async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: I
 		}
 	}
 
-	if (updatedParentMessage?.tcount === 0) {
+	if (updatedParentMessage) {
 		void notifyOnMessageChange({
 			id: message.tmid,
 		});
