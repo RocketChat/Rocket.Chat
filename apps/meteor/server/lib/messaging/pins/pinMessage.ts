@@ -103,8 +103,8 @@ export async function pinMessage(message: IMessage, userId: string, pinnedAt?: D
 		attachments: [
 			{
 				text: originalMessage.msg,
-				author_name: originalMessage.u.username,
-				author_icon: getUserAvatarURL(originalMessage.u.username),
+				author_name: originalMessage.alias || originalMessage.u.username,
+				author_icon: originalMessage.avatar || getUserAvatarURL(originalMessage.u.username),
 				...(originalMessage.content && { content: originalMessage.content }),
 				ts: originalMessage.ts,
 				attachments: attachments.map(recursiveRemove),
