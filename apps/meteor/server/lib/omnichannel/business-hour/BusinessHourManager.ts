@@ -2,6 +2,7 @@ import type { ILivechatBusinessHour, IBusinessHourTimezone } from '@rocket.chat/
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AgendaCronJobs } from '@rocket.chat/cron';
 import { LivechatBusinessHours, LivechatDepartment, Users } from '@rocket.chat/models';
+import { addMinutes, format, startOfMinute } from 'date-fns';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -11,7 +12,8 @@ import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusines
 import { closeBusinessHour } from './closeBusinessHour';
 import { getUtcOffset, getWeekDayIndex } from './weekDayTime';
 
-const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
+// Clocks change at night in local time, hours after midnight on the server.
+const CRON_EVERY_HOUR_EXPRESSION = '0 * * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
 
 export class BusinessHourManager {
@@ -33,8 +35,20 @@ export class BusinessHourManager {
 		await this.createCronJobsForWorkHours();
 		this.setupCallbacks();
 		await this.cleanupDisabledDepartmentReferences();
+		const firstMinute = startOfMinute(new Date());
+		// Opening must use the hours of the current offset, or a restart on the day of a change opens at the old time.
+		let corrected = false;
+		try {
+			corrected = await this.startDaylightSavingTimeVerifier();
+		} catch (err) {
+			businessHourLogger.error({ msg: 'Error while verifying daylight saving time on start', err });
+		}
 		await this.behavior.onStartBusinessHours();
-		void this.startDaylightSavingTimeVerifier();
+		if (corrected) {
+			await this.closeCorrectedFinishesSince(firstMinute).catch((err) => {
+				businessHourLogger.error({ msg: 'Error while closing corrected business hours on start', err });
+			});
+		}
 		void this.registerDaylightSavingTimeCronJob();
 	}
 
@@ -261,16 +275,41 @@ export class BusinessHourManager {
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {
-		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_MIDNIGHT_EXPRESSION, this.startDaylightSavingTimeVerifier.bind(this));
+		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_HOUR_EXPRESSION, this.verifyDaylightSavingTimeOnSchedule.bind(this));
 	}
 
-	async startDaylightSavingTimeVerifier(): Promise<void> {
+	async verifyDaylightSavingTimeOnSchedule(): Promise<void> {
+		const firstMinute = startOfMinute(new Date());
+		// A corrected opening or closing can fall at a time that has already passed today.
+		if (!(await this.startDaylightSavingTimeVerifier())) {
+			return;
+		}
+		await this.behavior.onStartBusinessHours();
+		await this.closeCorrectedFinishesSince(firstMinute);
+	}
+
+	// A close job recreated during its own minute first runs next week, and the window is open through its finish minute.
+	// Correcting and re-evaluating can end in a later minute, so run every close since the start.
+	private async closeCorrectedFinishesSince(firstMinute: Date): Promise<void> {
+		const now = new Date();
+		const [workHours] = await this.behavior.findHoursToCreateJobs();
+		for (let minute = firstMinute; minute <= now; minute = addMinutes(minute, 1)) {
+			const day = format(minute, 'EEEE');
+			const hour = format(minute, 'HH:mm');
+			if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
+				// Already logged; one failure must not keep the later closes open.
+				await this.closeWorkHoursCallback(day, hour).catch(() => undefined);
+			}
+		}
+	}
+
+	async startDaylightSavingTimeVerifier(): Promise<boolean> {
 		const activeBusinessHours = await LivechatBusinessHours.findActiveBusinessHours();
 		const timezonesNeedingAdjustment = activeBusinessHours.filter(
 			({ timezone }) => timezone && this.hasDaylightSavingTimeChanged(timezone),
 		);
 		if (timezonesNeedingAdjustment.length === 0) {
-			return;
+			return false;
 		}
 		const result = await Promise.allSettled(
 			timezonesNeedingAdjustment.flatMap((businessHour) => {
@@ -297,7 +336,12 @@ export class BusinessHourManager {
 				businessHourLogger.error({ msg: 'Failed to update business hours with new timezone', err: error });
 			});
 		}
+		// Nothing was corrected, so the caller must not re-evaluate open hours.
+		if (!result.some((r) => r.status === 'fulfilled')) {
+			return false;
+		}
 
 		await this.createCronJobsForWorkHours();
+		return true;
 	}
 }

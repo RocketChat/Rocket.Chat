@@ -51,11 +51,14 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 				totalBusinessHoursToOpen: businessHoursToOpen.length,
 				top10BusinessHoursToOpen: businessHoursToOpen.slice(0, 10),
 			});
-			for (const businessHour of businessHoursToOpen) {
-				void this.openBusinessHour(businessHour).catch((err) => {
-					bhLogger.error({ msg: 'Error while opening business hour during start', businessHourId: businessHour._id, err });
-				});
-			}
+			// Callers can close business hours right after this, and a late opening would undo that.
+			await Promise.all(
+				businessHoursToOpen.map((businessHour) =>
+					this.openBusinessHour(businessHour).catch((err) => {
+						bhLogger.error({ msg: 'Error while opening business hour during start', businessHourId: businessHour._id, err });
+					}),
+				),
+			);
 		} catch (err) {
 			bhLogger.error({ msg: 'Error while starting business hours', err });
 		}
@@ -80,9 +83,14 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 				type: 1,
 			},
 		});
-		for (const businessHour of businessHours) {
-			void this.closeBusinessHour(businessHour);
-		}
+		// Callers can act right after this, so the closes must be done when it returns.
+		await Promise.all(
+			businessHours.map((businessHour) =>
+				this.closeBusinessHour(businessHour).catch((err) => {
+					bhLogger.error({ msg: 'Error while closing business hour', businessHourId: businessHour._id, err });
+				}),
+			),
+		);
 	}
 
 	async afterSaveBusinessHours(businessHourData: ILivechatBusinessHour): Promise<void> {
