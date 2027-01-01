@@ -4,6 +4,7 @@ import type { ISetting } from '@rocket.chat/core-typings';
 import { Settings } from '@rocket.chat/models';
 import { escapeHTML, validateEmail } from '@rocket.chat/tools';
 import juice from 'juice';
+import type { SendMailOptions } from 'nodemailer';
 import { stripHtml } from 'string-strip-html';
 import _ from 'underscore';
 
@@ -149,6 +150,7 @@ export const sendNoWrap = async ({
 	html,
 	text,
 	headers,
+	attachments,
 }: {
 	to: string | string[];
 	from: string;
@@ -157,6 +159,7 @@ export const sendNoWrap = async ({
 	html?: string;
 	text?: string;
 	headers?: string;
+	attachments?: SendMailOptions['attachments'];
 }) => {
 	if (!checkAddressFormat(to)) {
 		throw new ClientSafeError('invalid email');
@@ -175,7 +178,7 @@ export const sendNoWrap = async ({
 		void notifyOnSettingChanged(value);
 	}
 
-	const email = { to, from, replyTo, subject, html, text, headers };
+	const email = { to, from, replyTo, subject, html, text, headers, attachments };
 
 	const eventResult = await Apps.self?.triggerEvent(AppEvents.IPreEmailSent, { email });
 
