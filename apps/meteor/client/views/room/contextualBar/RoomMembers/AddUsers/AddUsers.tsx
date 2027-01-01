@@ -23,6 +23,9 @@ import { useRoom } from '../../../contexts/RoomContext';
 import { useAddMatrixUsers } from './AddMatrixUsers/useAddMatrixUsers';
 import BannedUsersUnbanModal from './BannedUsersUnbanModal';
 
+// The server's default upper limit for `count`; larger pages mean fewer requests against the API rate limit.
+const BANNED_USERS_PAGE_SIZE = 100;
+
 const hasExternalUsers = (users: string[]): boolean => users.some((user) => user.startsWith('@'));
 
 export type AddUsersProps = {
@@ -60,7 +63,7 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 		let offset = 0;
 
 		while (found.size < wanted.size) {
-			const { bannedUsers, total } = await getBannedUsers({ roomId: rid, offset });
+			const { bannedUsers, total } = await getBannedUsers({ roomId: rid, offset, count: BANNED_USERS_PAGE_SIZE });
 			for (const { username } of bannedUsers) {
 				if (wanted.has(username)) {
 					found.add(username);
@@ -98,7 +101,13 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 			await handleSave({ users });
 		} catch (error: any) {
 			if (error.errorType === 'error-user-is-banned') {
-				const usersToUnban = await findBannedUsers(users);
+				let usersToUnban: string[];
+				try {
+					usersToUnban = await findBannedUsers(users);
+				} catch (lookupError) {
+					dispatchToastMessage({ type: 'error', message: lookupError });
+					return;
+				}
 
 				if (usersToUnban.length) {
 					const unbanned = new Set<string>();

@@ -35,9 +35,11 @@ const renderAddUsers = (
 	{
 		getBannedUsers = onlyCarolBanned,
 		unbanUser = () => null,
+		dispatchToastMessage = jest.fn(),
 	}: {
-		getBannedUsers?: (params: { offset?: number }) => ReturnType<typeof bannedUsersPage>;
+		getBannedUsers?: (params: { offset?: number; count?: number }) => ReturnType<typeof bannedUsersPage>;
 		unbanUser?: () => null;
+		dispatchToastMessage?: jest.Mock;
 	} = {},
 ) => {
 	const queryClient = new QueryClient();
@@ -47,6 +49,7 @@ const renderAddUsers = (
 	render(<AddUsers rid='rid' onClickBack={jest.fn()} reload={jest.fn()} />, {
 		wrapper: mockAppRoot()
 			.withQueryClient(queryClient)
+			.withToastMessageDispatch(dispatchToastMessage)
 			.withEndpoint('POST', '/v1/channels.invite', invite)
 			.withEndpoint('GET', '/v1/rooms.bannedUsers', getBannedUsers)
 			.withEndpoint('POST', '/v1/rooms.unbanUser', unbanUser)
@@ -122,4 +125,30 @@ it('should not unban a user again when retrying after the invite failed', async 
 
 	await waitFor(() => expect(isOutdated()).toBe(true));
 	expect(unbanUser).toHaveBeenCalledTimes(1);
+});
+
+it('should request the largest page of bans to keep the number of lookup requests low', async () => {
+	const getBannedUsers = jest.fn(onlyCarolBanned);
+	const invite = jest.fn().mockRejectedValueOnce({ errorType: 'error-user-is-banned' });
+	renderAddUsers(invite, { getBannedUsers });
+
+	await openUnbanModal();
+
+	expect(getBannedUsers).toHaveBeenCalledWith(expect.objectContaining({ count: 100 }));
+});
+
+it('should show an error when looking up the banned users fails', async () => {
+	const lookupError = new Error('Too many requests');
+	const getBannedUsers = jest.fn(() => {
+		throw lookupError;
+	});
+	const invite = jest.fn().mockRejectedValueOnce({ errorType: 'error-user-is-banned' });
+	const dispatchToastMessage = jest.fn();
+	renderAddUsers(invite, { getBannedUsers, dispatchToastMessage });
+
+	await userEvent.click(screen.getByRole('button', { name: 'Pick carol' }));
+	await userEvent.click(screen.getByRole('button', { name: 'Add_users' }));
+
+	await waitFor(() => expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: lookupError }));
+	expect(screen.queryByText('User_is_banned')).not.toBeInTheDocument();
 });
