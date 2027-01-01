@@ -5,7 +5,7 @@ export function triggerWordsToArray(s?: string): Array<string> {
 		return [];
 	}
 
-	return s.split(separator);
+	return s.split(separator).filter((word) => word.trim() !== '');
 }
 
 export function triggerWordsToString(triggerWords?: Array<string>): string {

@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { triggerWordsToArray, triggerWordsToString } from '../helpers/triggerWords';
+import { urlsToArray } from '../helpers/urls';
 import { useCreateIntegration } from '../hooks/useCreateIntegration';
 import { useDeleteIntegration } from '../hooks/useDeleteIntegration';
 import { useUpdateIntegration } from '../hooks/useUpdateIntegration';
@@ -125,7 +126,7 @@ const EditOutgoingWebhook = ({ webhookData }: EditOutgoingWebhookProps) => {
 					integrationId: webhookData?._id,
 					...formValues,
 					triggerWords: triggerWordsToArray(triggerWords),
-					urls: urls.split('\n'),
+					urls: urlsToArray(urls),
 				});
 			}
 
@@ -133,7 +134,7 @@ const EditOutgoingWebhook = ({ webhookData }: EditOutgoingWebhookProps) => {
 				type: OUTGOING_TYPE,
 				...formValues,
 				triggerWords: triggerWordsToArray(triggerWords),
-				urls: urls.split('\n'),
+				urls: urlsToArray(urls),
 			});
 		},
 		[webhookData?._id, createIntegration, updateIntegration, triggerWords, urls],
