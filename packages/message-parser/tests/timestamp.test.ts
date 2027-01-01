@@ -53,6 +53,10 @@ test.each([
 	['<t:2025-07-22T10:00:00.000+00:00:R>', '1753178400', 'R' as const],
 	['<t:2025-07-22T10:00:00+00:00:R>', '1753178400', 'R' as const],
 	['<t:2025-07-24T20:19:58.154+00:00:R>', '1753388398', 'R' as const],
+	['<t:2038-01-19T03:14:07+00:00:F>', '2147483647', 'F' as const],
+	['<t:2038-01-19T03:14:08+00:00:F>', '2147483648', 'F' as const],
+	['<t:2038-01-19T03:14:08.500+00:00:F>', '2147483648', 'F' as const],
+	['<t:2106-02-07T06:28:16+00:00:F>', '4294967296', 'F' as const],
 ])('parses %p', (input, value, format) => {
 	const node = timestampNode(value, format, [0, input.length]);
 	expect(parse(input)).toEqual([paragraph([node])]);

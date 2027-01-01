@@ -428,9 +428,9 @@ export const timestampFromIsoTime = ({
 	milliseconds?: string;
 	timezone?: string;
 }) => {
-	const date =
-		(new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${milliseconds || '000'}${timezone ? `${timezone}` : ''}`).getTime() /
-			1000) |
-		0;
-	return date.toString();
+	// Dates after 2038-01-19T03:14:07Z need more than 32 bits of seconds.
+	const date = Math.trunc(
+		new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${milliseconds || '000'}${timezone ? `${timezone}` : ''}`).getTime() / 1000,
+	);
+	return (Number.isFinite(date) ? date : 0).toString();
 };
