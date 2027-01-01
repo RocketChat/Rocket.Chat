@@ -22,6 +22,7 @@ const notifyOnLivechatDepartmentAgentChanged = sinon.stub();
 const notifyOnUserChange = sinon.stub();
 const getStore = sinon.stub();
 const deleteUserContacts = sinon.stub();
+const closeOmnichannelConversations = sinon.stub();
 
 let deleteUser: any;
 
@@ -46,6 +47,7 @@ describe('deleteUser', () => {
 				notifyOnUserChange,
 			},
 		});
+		mock.module('../omnichannel/closeOmnichannelConversations', { exports: { closeOmnichannelConversations } });
 		mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
 		mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
 		mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
@@ -132,6 +134,7 @@ describe('deleteUser', () => {
 			notifyOnUserChange,
 			getStore,
 			deleteUserContacts,
+			closeOmnichannelConversations,
 		].forEach((stub) => stub.reset());
 		getStore.withArgs('Uploads').returns(uploadsStore);
 		getStore.withArgs('Avatars').returns(avatarsStore);
@@ -183,6 +186,45 @@ describe('deleteUser', () => {
 		expect(await deleteUser('uid', true)).to.deep.equal({ deletedRooms: ['r1'] });
 		expect(getUserSingleOwnedRooms.called).to.be.false;
 		expect(relinquishRoomOwnerships.calledOnceWith('uid', subscribedRooms, true)).to.be.true;
+	});
+
+	describe('when the user is serving omnichannel conversations', () => {
+		const channel = { rid: 'r1', t: 'c' };
+		const conversation = { rid: 'l1', t: 'l', shouldBeRemoved: true };
+
+		beforeEach(() => {
+			getSubscribedRoomsForUserWithDetails.resolves([channel, conversation]);
+		});
+
+		it('closes the conversations instead of erasing them with the rooms the user leaves behind', async () => {
+			await deleteUser('uid', true, 'admin');
+
+			sinon.assert.calledOnceWithExactly(closeOmnichannelConversations, user, [conversation], 'admin');
+			sinon.assert.calledOnceWithExactly(relinquishRoomOwnerships, 'uid', [channel], true);
+		});
+
+		it('closes the conversations while the user still has messages and subscriptions', async () => {
+			settingsGet.withArgs('Message_ErasureType').returns('Delete');
+
+			await deleteUser('uid', true, 'admin');
+
+			sinon.assert.callOrder(
+				closeOmnichannelConversations,
+				relinquishRoomOwnerships,
+				Messages.removeByUserId,
+				removeUserSubscriptions,
+				Users.removeById,
+			);
+		});
+
+		it('does not ask to relinquish the conversations', async () => {
+			shouldRemoveOrChangeOwner.callsFake((rooms: { shouldBeRemoved?: boolean }[]) => rooms.some((room) => room.shouldBeRemoved));
+
+			await deleteUser('uid', false, 'admin');
+
+			expect(getUserSingleOwnedRooms.called).to.be.false;
+			expect(Users.removeById.calledOnceWith('uid')).to.be.true;
+		});
 	});
 
 	it('only removes the user document when the user has no username', async () => {
