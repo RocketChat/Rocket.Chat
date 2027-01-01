@@ -58,9 +58,8 @@ export const generateEml = async (): Promise<void> => {
 			const cursor = Messages.find(query);
 
 			for await (const message of cursor) {
-				// The author is looked up before any cell is written: a message whose account no longer exists used to
-				// return from the whole job, which dropped the rest of this room and every room after it, silently.
-				const sender = await Users.findOne({ _id: message.u._id });
+				// A deleted author must stay in the archive: the row is completed below from the username on the message.
+				const sender = await Users.findOneById(message.u._id);
 				const senderName = sender?.name ?? message.u.username ?? message.u._id;
 
 				rows.push(opentr);
