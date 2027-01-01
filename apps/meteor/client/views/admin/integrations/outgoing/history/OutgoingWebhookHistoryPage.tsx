@@ -1,7 +1,7 @@
 import { Button, ButtonGroup, Pagination } from '@rocket.chat/fuselage';
 import { CustomScrollbars, GenericNoResults, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useRouteParameter, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,8 +18,9 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 
 	const [mounted, setMounted] = useState(false);
 	const [isClearing, setIsClearing] = useState(false);
-	const isFetchingRef = useRef(false);
-	const hasInsertDuringFetchRef = useRef(false);
+	const activeFetchRef = useRef<{ id: number; key: string } | null>(null);
+	const nextFetchIdRef = useRef(0);
+	const pendingInsertKeyRef = useRef<string | null>(null);
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -37,6 +38,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const fetchHistory = useEndpoint('GET', '/v1/integrations.history');
 
 	const queryKey = useMemo(() => ['integrations/history', id, itemsPerPage, current], [id, itemsPerPage, current]);
+	const queryKeyHash = useMemo(() => hashKey(queryKey), [queryKey]);
 
 	const queryClient = useQueryClient();
 
@@ -44,15 +46,21 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 
 	const { data, isPending, isFetching, refetch } = useQuery({
 		queryKey,
-		queryFn: async () => {
-			isFetchingRef.current = true;
-			hasInsertDuringFetchRef.current = false;
+		queryFn: async ({ queryKey: currentQueryKey }) => {
+			const fetchId = ++nextFetchIdRef.current;
+			const requestKey = hashKey(currentQueryKey);
+			activeFetchRef.current = { id: fetchId, key: requestKey };
+			if (pendingInsertKeyRef.current === requestKey) {
+				pendingInsertKeyRef.current = null;
+			}
 			try {
 				const result = await fetchHistory(query);
 				setMounted(true);
 				return result;
 			} finally {
-				isFetchingRef.current = false;
+				if (activeFetchRef.current?.id === fetchId) {
+					activeFetchRef.current = null;
+				}
 			}
 		},
 		gcTime: 99999,
@@ -73,18 +81,18 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	};
 
 	useEffect(() => {
-		if (!isFetching && hasInsertDuringFetchRef.current) {
-			hasInsertDuringFetchRef.current = false;
+		if (!isFetching && pendingInsertKeyRef.current === queryKeyHash) {
+			pendingInsertKeyRef.current = null;
 			void refetch();
 		}
-	}, [isFetching, refetch]);
+	}, [isFetching, queryKeyHash, refetch]);
 
 	useEffect(() => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
-					if (isFetchingRef.current) {
-						hasInsertDuringFetchRef.current = true;
+					if (activeFetchRef.current?.key === queryKeyHash) {
+						pendingInsertKeyRef.current = queryKeyHash;
 						return;
 					}
 					if (!queryClient.getQueryData<HistoryData>(queryKey)) {
@@ -123,7 +131,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				}
 			}).stop;
 		}
-	}, [id, mounted, queryClient, queryKey, refetch]);
+	}, [id, mounted, queryClient, queryKey, queryKeyHash, refetch]);
 
 	return (
 		<Page flexDirection='column' {...props}>

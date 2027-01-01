@@ -154,4 +154,73 @@ describe('OutgoingWebhookHistoryPage', () => {
 			expect(clearButton).toBeEnabled();
 		});
 	});
+
+	it('should keep tracking the newer refetch when an older overlapping refetch finishes first', async () => {
+		let resolveRefetchA: ((value: ReturnType<typeof makeHistoryResponse>) => void) | undefined;
+		let resolveRefetchB: ((value: ReturnType<typeof makeHistoryResponse>) => void) | undefined;
+
+		const refetchAPromise = new Promise<ReturnType<typeof makeHistoryResponse>>((resolve) => {
+			resolveRefetchA = resolve;
+		});
+		const refetchBPromise = new Promise<ReturnType<typeof makeHistoryResponse>>((resolve) => {
+			resolveRefetchB = resolve;
+		});
+
+		const getHistory = jest
+			.fn()
+			.mockResolvedValueOnce(makeHistoryResponse(1))
+			.mockReturnValueOnce(refetchAPromise)
+			.mockReturnValueOnce(refetchBPromise)
+			.mockResolvedValueOnce(makeHistoryResponse(1));
+
+		renderPage(getHistory);
+
+		const clearButton = screen.getByRole('button', { name: 'Clear history' });
+
+		await waitFor(() => {
+			expect(clearButton).toBeEnabled();
+			expect(streamCallback).toBeDefined();
+		});
+
+		// Start refetch A
+		act(() => {
+			streamCallback?.({ type: 'removed' });
+		});
+
+		await waitFor(() => {
+			expect(getHistory).toHaveBeenCalledTimes(2);
+		});
+
+		// Start refetch B before A finishes
+		act(() => {
+			streamCallback?.({ type: 'removed' });
+		});
+
+		await waitFor(() => {
+			expect(getHistory).toHaveBeenCalledTimes(3);
+		});
+
+		// Refetch A finishes first — must NOT clear active tracking for refetch B
+		await act(async () => {
+			resolveRefetchA?.(makeHistoryResponse(0));
+		});
+
+		// An insert arrives while refetch B is still pending
+		act(() => {
+			streamCallback?.({
+				type: 'inserted',
+				data: { _id: 'hist-2', event: 'sendMessage', _createdAt: new Date().toISOString() },
+			});
+		});
+
+		// Refetch B finishes with a stale total: 0 — must trigger a follow-up refetch
+		await act(async () => {
+			resolveRefetchB?.(makeHistoryResponse(0));
+		});
+
+		await waitFor(() => {
+			expect(getHistory).toHaveBeenCalledTimes(4);
+			expect(clearButton).toBeEnabled();
+		});
+	});
 });
