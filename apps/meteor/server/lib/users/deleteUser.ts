@@ -9,6 +9,7 @@ import {
 	LivechatDepartmentAgents,
 	Messages,
 	Rooms,
+	TeamMember,
 	Users,
 	ReadReceipts,
 	ReadReceiptsArchive,
@@ -118,6 +119,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		void notifyOnRoomChangedById(rids);
 
 		await Room.removeUserSubscriptions(userId);
+		await TeamMember.deleteByUserId(userId);
 
 		// Remove user as livechat agent
 		if (user.roles.includes('livechat-agent')) {

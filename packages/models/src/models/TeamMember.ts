@@ -183,4 +183,10 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 			teamId,
 		});
 	}
+
+	deleteByUserId(userId: string): Promise<DeleteResult> {
+		return this.deleteMany({
+			userId,
+		});
+	}
 }

@@ -74,4 +74,5 @@ export interface ITeamMemberModel extends IBaseModel<ITeamMember> {
 
 	deleteByUserIdAndTeamId(userId: string, teamId: string): Promise<DeleteResult>;
 	deleteByTeamId(teamId: string): Promise<DeleteResult>;
+	deleteByUserId(userId: string): Promise<DeleteResult>;
 }
