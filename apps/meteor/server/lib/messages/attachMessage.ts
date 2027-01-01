@@ -19,6 +19,8 @@ export const attachMessage = function (
 	const useRealName = Boolean(settings.get('UI_Use_Real_Name'));
 	const {
 		msg,
+		alias,
+		avatar,
 		u: { username, name },
 		ts,
 		attachments,
@@ -26,8 +28,8 @@ export const attachMessage = function (
 	} = message;
 	return {
 		text: msg,
-		author_name: getUserDisplayName(name, username, useRealName),
-		author_icon: getUserAvatarURL(username) as string,
+		author_name: alias || getUserDisplayName(name, username, useRealName),
+		author_icon: avatar || (getUserAvatarURL(username) as string),
 		message_link: `${roomCoordinator.getRouteLink(room.t, room)}?msg=${_id}`,
 		...(attachments && { attachments }),
 		ts,
