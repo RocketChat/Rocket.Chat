@@ -3,6 +3,7 @@ import { isEditedMessage } from '@rocket.chat/core-typings';
 import { useStream } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
+import { Presence } from '../../../../lib/presence';
 import { Messages, Subscriptions } from '../../../../stores';
 
 export const useUsersNameChanged = () => {
@@ -10,6 +11,14 @@ export const useUsersNameChanged = () => {
 	const updateMessages = Messages.useStore((state) => state.update);
 	useEffect(() => {
 		return notify('Users:NameChanged', ({ _id, name, username }) => {
+			if (Presence.store.has(_id)) {
+				Presence.notify({
+					_id,
+					...(name !== undefined && { name }),
+					...(username !== undefined && { username }),
+				});
+			}
+
 			updateMessages(
 				(record) => record.u._id === _id,
 				(record) => ({
