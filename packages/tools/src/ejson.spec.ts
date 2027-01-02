@@ -125,6 +125,13 @@ describe('ejsonParse', () => {
 		expect(ejsonParse('{"$InfNaN":-1}')).toBe(-Infinity);
 	});
 
+	it.each(['{"$binary":{"length":3}}', '{"$binary":[1,2]}', '{"$binary":3}', '{"$binary":null}'])(
+		'keeps %s as a plain object, since its value is not a string',
+		(text) => {
+			expect(ejsonParse(text)).toEqual(JSON.parse(text));
+		},
+	);
+
 	it('parses $binary into Buffer', () => {
 		const b64 = Buffer.from('hello').toString('base64');
 		const result = ejsonParse(`{"$binary":"${b64}"}`);

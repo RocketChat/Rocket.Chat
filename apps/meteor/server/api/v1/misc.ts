@@ -20,8 +20,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { MeApiSuccessResponse } from '@rocket.chat/rest-typings';
-import { escapeHTML, jsonParseRequest } from '@rocket.chat/tools';
-import EJSON from 'ejson';
+import { ejsonParseRequest, ejsonStringify, escapeHTML } from '@rocket.chat/tools';
 import * as z from 'zod';
 
 import { passwordPolicy } from '../../lib/auth/passwordPolicy';
@@ -827,11 +826,11 @@ const mountResult = ({
 }): {
 	message: string;
 } => ({
-	message: EJSON.stringify({
+	message: ejsonStringify({
 		msg: 'result',
 		id,
-		error: error as any,
-		result: result as any,
+		error: error instanceof ClientSafeError ? error.toJSON() : error,
+		result,
 	}),
 });
 
@@ -862,7 +861,7 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const data = EJSON.fromJSONValue(jsonParseRequest(this.bodyParams.message) as any);
+		const data = ejsonParseRequest(this.bodyParams.message) as any;
 
 		const { method, params, id } = data;
 
@@ -916,7 +915,7 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const data = EJSON.fromJSONValue(jsonParseRequest(this.bodyParams.message) as any);
+		const data = ejsonParseRequest(this.bodyParams.message) as any;
 
 		const { method, params, id } = data;
 

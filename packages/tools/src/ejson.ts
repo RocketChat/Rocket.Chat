@@ -26,7 +26,7 @@ function fromEJSONValueCold(obj: Record<string, unknown>): unknown {
 			if (s === 0) return NaN;
 			return s === 1 ? Infinity : -Infinity;
 		}
-		if (k === '$binary') return Buffer.from(obj.$binary as string, 'base64');
+		if (k === '$binary' && typeof obj.$binary === 'string') return Buffer.from(obj.$binary, 'base64');
 		if (k === '$escape') {
 			const inner = obj.$escape as Record<string, unknown>;
 			const result: Record<string, unknown> = {};
