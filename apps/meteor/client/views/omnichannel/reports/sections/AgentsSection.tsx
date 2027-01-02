@@ -1,17 +1,20 @@
 import { Text } from '@rocket.chat/fuselage';
 import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ChartBesideTable from '../../../../components/dashboards/ChartBesideTable';
 import { AgentsTable, BarChart, ReportCard } from '../components';
 import { useAgentsSection } from '../hooks';
 import { ellipsis } from '../utils/ellipsis';
+import { getTopAgents } from '../utils/getTopAgents';
 
 const BREAKPOINT = 768;
 
 export const AgentsSection = () => {
 	const { data, sortBy, sortDirection, setSort, ...config } = useAgentsSection();
 	const { t } = useTranslation();
+	const topAgents = useMemo(() => getTopAgents(data), [data]);
 
 	const { ref, contentBoxSize: { inlineSize: cardWidth = 200 } = {} } = useResizeObserver<HTMLElement>();
 	const width = cardWidth * 0.9;
@@ -28,7 +31,7 @@ export const AgentsSection = () => {
 				}
 				chart={
 					<BarChart
-						data={data.slice(0, 5)}
+						data={topAgents}
 						maxWidth={wrapped ? width : width / 2}
 						height={360}
 						indexBy='label'
