@@ -28,6 +28,10 @@ describe('parseRetryAfterMs', () => {
 		expect(parseRetryAfterMs('1.5', now)).to.equal(60_000);
 		expect(parseRetryAfterMs('120abc', now)).to.equal(60_000);
 		expect(parseRetryAfterMs('abc', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('abc 120', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('120 Jan', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('2020-01-01T00:00:00Z', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('Foo, 99 Xyz 2026 25:00:00 GMT', now)).to.equal(60_000);
 	});
 
 	it('caps huge values at the largest timer delay Node supports', () => {
