@@ -16,7 +16,11 @@ const NotFoundState = ({ title, subtitle }: NotFoundProps) => {
 	};
 
 	const handleGoBackClick = () => {
-		router.navigate(-1);
+		if (window.history.length > 1) {
+			router.navigate(-1);
+			return;
+		}
+		router.navigate('/home');
 	};
 
 	return (
