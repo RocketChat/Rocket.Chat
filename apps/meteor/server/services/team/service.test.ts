@@ -154,7 +154,7 @@ describe('Team service', () => {
 			await service.members('alice', 'team-id', false);
 
 			const [filter, options] = Users.findActive.firstCall.args;
-			expect(JSON.stringify(filter)).to.contain(JSON.stringify({ _id: { $in: ['alice', 'bob'] } }));
+			expect(filter).to.deep.equal({ $and: [{}, { _id: { $in: ['alice', 'bob'] } }] });
 			expect(options).to.deep.equal({ projection: { username: 1, name: 1, status: 1, settings: 1 } });
 		});
 
@@ -162,8 +162,7 @@ describe('Team service', () => {
 			await service.members('alice', 'team-id', true, { offset: 0, count: 10 }, { _id: { $ne: 'bob' } });
 
 			const [filter] = Users.findActive.firstCall.args;
-			expect(JSON.stringify(filter)).to.contain(JSON.stringify({ _id: { $ne: 'bob' } }));
-			expect(JSON.stringify(filter)).to.contain(JSON.stringify({ _id: { $in: ['alice', 'bob'] } }));
+			expect(filter).to.deep.equal({ $and: [{ _id: { $ne: 'bob' } }, { _id: { $in: ['alice', 'bob'] } }] });
 		});
 
 		it('should return the page of members with the total', async () => {
