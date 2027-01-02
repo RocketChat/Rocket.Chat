@@ -16,6 +16,32 @@ import { IS_EE } from '../../e2e/config/constants';
 describe('Meteor.methods', () => {
 	before((_t, done) => getCredentials(done));
 
+	describe('[method payloads]', () => {
+		const callAnon = (message: string) => request.post(methodCallAnon('unknown')).send({ message });
+
+		it('should answer with the id it was sent', async () => {
+			const id = { callee: 'john', length: 3 };
+			const res = await callAnon(JSON.stringify({ msg: 'method', method: 'unknown', params: [], id })).expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			const { id: answeredId, error } = JSON.parse(res.body.message);
+			expect(answeredId).to.deep.equal(id);
+			expect(error).to.include({ isClientSafe: true, error: 404, errorType: 'Meteor.Error' });
+		});
+
+		it('should reject a payload with a reserved key, logged in or not', async () => {
+			const message = '{"msg":"method","method":"unknown","params":[{"__proto__":{}}],"id":"id"}';
+
+			const anonymous = await callAnon(message).expect(400);
+			const loggedIn = await request.post(methodCall('unknown')).set(credentials).send({ message }).expect(400);
+
+			for (const { body } of [anonymous, loggedIn]) {
+				expect(body).to.have.property('success', false);
+				expect(body).to.have.property('error').that.includes('__proto__');
+			}
+		});
+	});
+
 	describe('[@permissions:get]', () => {
 		const date = {
 			$date: new Date().getTime(),

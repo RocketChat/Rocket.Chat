@@ -297,6 +297,17 @@ describe('isLoginAttempt', () => {
 			const login = attempt({ resume: 'token123' }) as unknown as ILoginAttempt;
 			expect(getLoginUsername(login)).to.be.undefined;
 		});
+
+		it('returns undefined when the username is not a string, whatever the login shape', () => {
+			for (const options of [
+				{ resume: 'token123', user: { username: {} } },
+				{ loginToken: 'token123', user: { username: ['admin'] } },
+				{ resume: 'token123', user: { username: 42 } },
+				{ resume: 'token123', user: 'admin' },
+			]) {
+				expect(getLoginUsername(attempt(options) as unknown as ILoginAttempt)).to.be.undefined;
+			}
+		});
 	});
 
 	describe('getLoginOptions', () => {

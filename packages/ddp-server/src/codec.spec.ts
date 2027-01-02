@@ -45,6 +45,13 @@ describe('decode', () => {
 	it.each(['not JSON', '[', '[]', '["not JSON"]'])('rejects invalid payload %s', (payload) => {
 		expect(() => decode(payload, false)).toThrow();
 	});
+
+	it.each(['{"msg":"ping","__proto__":{}}', '["{\\"__proto__\\":{}}"]', '[["{\\"__proto__\\":{}}"]]'])(
+		'rejects a __proto__ key in %s',
+		(payload) => {
+			expect(() => decode(payload, false)).toThrow('__proto__');
+		},
+	);
 });
 
 describe('message encoders', () => {

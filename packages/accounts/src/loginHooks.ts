@@ -25,7 +25,12 @@ export const loginHooks = {
 	onLogout: (callback: LogoutCallback) => void logoutCallbacks.push(callback),
 };
 
-const withConnection = (connection: IMethodConnection, attempt: Attempt): ILoginAttempt => ({ ...EJSON.clone(attempt), connection });
+const withConnection = (connection: IMethodConnection, attempt: Attempt): ILoginAttempt =>
+	({
+		...EJSON.clone({ ...attempt, methodArguments: [] }),
+		methodArguments: structuredClone(attempt.methodArguments),
+		connection,
+	}) as ILoginAttempt;
 
 const runCatchingErrors = async (name: string, run: () => unknown, onError: ErrorHandler): Promise<void> => {
 	try {

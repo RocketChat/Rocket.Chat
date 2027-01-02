@@ -1,4 +1,4 @@
-import { ejsonStringify, ejsonParse } from './ejson';
+import { ejsonStringify, ejsonParse, ejsonParseRequest } from './ejson';
 
 describe('ejsonStringify', () => {
 	it('serializes plain objects', () => {
@@ -125,6 +125,13 @@ describe('ejsonParse', () => {
 		expect(ejsonParse('{"$InfNaN":-1}')).toBe(-Infinity);
 	});
 
+	it.each(['{"$binary":{"length":3}}', '{"$binary":[1,2]}', '{"$binary":3}', '{"$binary":null}'])(
+		'keeps %s as a plain object, since its value is not a string',
+		(text) => {
+			expect(ejsonParse(text)).toEqual(JSON.parse(text));
+		},
+	);
+
 	it('parses $binary into Buffer', () => {
 		const b64 = Buffer.from('hello').toString('base64');
 		const result = ejsonParse(`{"$binary":"${b64}"}`);
@@ -230,5 +237,25 @@ describe('roundtrip', () => {
 		expect(result.fields.editedAt).toBeInstanceOf(Date);
 		expect(result.fields.text).toBe('Hello world');
 		expect(result.fields.u).toEqual({ _id: 'userId', username: 'alice' });
+	});
+});
+
+describe('ejsonParseRequest', () => {
+	it.each([
+		'{"__proto__":{}}',
+		'{"a":[{"b":{"__proto__":{}}}]}',
+		'{"\\u005f\\u005fproto__":1}',
+		'{"__pro\\u0074o__":1}',
+		'{"$escape":{"__proto__":1}}',
+	])('rejects the __proto__ key in %s', (text) => {
+		expect(() => ejsonParseRequest(text)).toThrow('__proto__');
+	});
+
+	it('rejects the key when the input is not a string', () => {
+		expect(() => ejsonParseRequest(['{"__proto__":1}'] as unknown as string)).toThrow('__proto__');
+	});
+
+	it('parses __proto__ as a value, escapes and extended values', () => {
+		expect(ejsonParseRequest('{"msg":"__proto__ \\u00e9","at":{"$date":0}}')).toEqual({ msg: '__proto__ é', at: new Date(0) });
 	});
 });

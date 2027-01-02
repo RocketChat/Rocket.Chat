@@ -95,6 +95,19 @@ describe('login hooks', () => {
 		});
 	});
 
+	it('copies the login arguments as they were sent, whatever their keys', async () => {
+		const validator = sinon.stub().returns(true);
+		hooks.loginHooks.validateLoginAttempt(validator);
+		const options = { resume: 'token', extra: { callee: 'john', length: 3 }, at: new Date(0) };
+		const attempt = { ...makeAttempt(), methodArguments: [options] } as Attempt;
+
+		await hooks.validateLogin(connection, attempt);
+
+		const [copy] = validator.firstCall.args[0].methodArguments;
+		expect(copy).to.deep.equal(options);
+		expect(copy.extra).to.not.equal(options.extra);
+	});
+
 	it('reports a throw as "Exception in onLogin callback" and continues', async () => {
 		const err = new Error('boom');
 		const next = sinon.stub();

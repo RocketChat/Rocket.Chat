@@ -26,7 +26,7 @@ function fromEJSONValueCold(obj: Record<string, unknown>): unknown {
 			if (s === 0) return NaN;
 			return s === 1 ? Infinity : -Infinity;
 		}
-		if (k === '$binary') return Buffer.from(obj.$binary as string, 'base64');
+		if (k === '$binary' && typeof obj.$binary === 'string') return Buffer.from(obj.$binary, 'base64');
 		if (k === '$escape') {
 			const inner = obj.$escape as Record<string, unknown>;
 			const result: Record<string, unknown> = {};
@@ -83,4 +83,20 @@ export function ejsonStringify(obj: unknown): string {
 
 export function ejsonParse(str: string): unknown {
 	return fromEJSONValue(JSON.parse(str));
+}
+
+const rejectProtoKey = (key: string, value: unknown): unknown => {
+	if (key === '__proto__') {
+		throw new SyntaxError('The key "__proto__" is not allowed in a request');
+	}
+	return value;
+};
+
+export function jsonParseRequest(input: string): unknown {
+	const text = String(input);
+	return text.includes('__proto__') || text.includes('\\u') ? JSON.parse(text, rejectProtoKey) : JSON.parse(text);
+}
+
+export function ejsonParseRequest(str: string): unknown {
+	return fromEJSONValue(jsonParseRequest(str));
 }

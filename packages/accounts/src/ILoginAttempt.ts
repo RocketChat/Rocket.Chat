@@ -74,7 +74,9 @@ export const getLoginOptions = (login: ILoginAttempt): LoginOptions | undefined 
  */
 export const getLoginUsername = (login: ILoginAttempt): string | undefined => {
 	const options = getLoginOptions(login);
-	return options && 'user' in options && 'username' in options.user ? options.user.username : undefined;
+	const user: unknown = options && 'user' in options ? options.user : undefined;
+	const username = typeof user === 'object' && user !== null && 'username' in user ? user.username : undefined;
+	return typeof username === 'string' ? username : undefined;
 };
 
 const passwordSchema = {
