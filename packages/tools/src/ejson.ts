@@ -84,3 +84,19 @@ export function ejsonStringify(obj: unknown): string {
 export function ejsonParse(str: string): unknown {
 	return fromEJSONValue(JSON.parse(str));
 }
+
+const rejectProtoKey = (key: string, value: unknown): unknown => {
+	if (key === '__proto__') {
+		throw new SyntaxError('The key "__proto__" is not allowed in a request');
+	}
+	return value;
+};
+
+export function jsonParseRequest(input: string): unknown {
+	const text = String(input);
+	return text.includes('__proto__') || text.includes('\\u') ? JSON.parse(text, rejectProtoKey) : JSON.parse(text);
+}
+
+export function ejsonParseRequest(str: string): unknown {
+	return fromEJSONValue(jsonParseRequest(str));
+}

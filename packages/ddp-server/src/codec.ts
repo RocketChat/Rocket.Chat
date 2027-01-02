@@ -1,5 +1,5 @@
 import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
-import { ejsonStringify, ejsonParse } from '@rocket.chat/tools';
+import { ejsonStringify, ejsonParseRequest } from '@rocket.chat/tools';
 import WebSocket from 'ws';
 
 import { DDP_EVENTS } from './constants';
@@ -19,7 +19,7 @@ export function decode(data: WebSocket.Data, isBinary: boolean): IPacket {
 	const packet = data.toString();
 
 	const payload = packet.startsWith('[') ? JSON.parse(packet)[0] : packet;
-	return ejsonParse(payload) as IPacket;
+	return ejsonParseRequest(payload) as IPacket;
 }
 
 const serializeError = (error: Error | ClientSafeError): object => (isClientSafeError(error) ? (error.toJSON() as object) : error);

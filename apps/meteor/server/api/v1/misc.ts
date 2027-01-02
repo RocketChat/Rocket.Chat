@@ -20,7 +20,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { MeApiSuccessResponse } from '@rocket.chat/rest-typings';
-import { escapeHTML } from '@rocket.chat/tools';
+import { escapeHTML, jsonParseRequest } from '@rocket.chat/tools';
 import EJSON from 'ejson';
 import * as z from 'zod';
 
@@ -862,7 +862,7 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const data = EJSON.parse(this.bodyParams.message);
+		const data = EJSON.fromJSONValue(jsonParseRequest(this.bodyParams.message) as any);
 
 		const { method, params, id } = data;
 
@@ -916,7 +916,7 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const data = EJSON.parse(this.bodyParams.message);
+		const data = EJSON.fromJSONValue(jsonParseRequest(this.bodyParams.message) as any);
 
 		const { method, params, id } = data;
 
