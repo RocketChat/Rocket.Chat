@@ -104,6 +104,7 @@ export class MessageConverter extends RecordConverter<IImportMessageRecord> {
 			msg: data.msg,
 			ts: data.ts,
 			t: data.t || undefined,
+			pinned: data.pinned,
 			groupable: data.groupable,
 			tmid: data.tmid,
 			tlm: data.tlm,
