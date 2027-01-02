@@ -16,6 +16,7 @@ const Users = {
 	findOneById: sinon.stub(),
 	findActiveByIdsOrUsernames: sinon.stub(),
 	findActiveByIds: sinon.stub(),
+	findActive: sinon.stub(),
 };
 
 const Message = {
@@ -26,7 +27,12 @@ const Room = { create: sinon.stub() };
 
 const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
 
-const TeamMember = { insertMany: sinon.stub() };
+const TeamMember = {
+	insertMany: sinon.stub(),
+	findByTeamId: sinon.stub(),
+	findOneByUserIdAndTeamId: sinon.stub(),
+	findPaginatedMembersInfoByTeamId: sinon.stub(),
+};
 
 const checkUsernameAvailability = sinon.stub();
 
@@ -121,6 +127,60 @@ describe('Team service', () => {
 		Message.saveSystemMessage.reset();
 		filterDefaultChannelsForUser.reset();
 		filterDefaultChannelsForUser.callsFake((rooms: unknown[]) => Promise.resolve(rooms));
+	});
+
+	describe('members', () => {
+		const createdBy = { _id: 'owner', username: 'owner' };
+		const createdAt = new Date();
+
+		beforeEach(() => {
+			Users.findActive.reset();
+			TeamMember.findByTeamId.reset();
+			TeamMember.findOneByUserIdAndTeamId.reset();
+			TeamMember.findPaginatedMembersInfoByTeamId.reset();
+
+			TeamMember.findOneByUserIdAndTeamId.resolves({ _id: 'membership' });
+			TeamMember.findByTeamId.returns({ toArray: sinon.stub().resolves([{ userId: 'alice' }, { userId: 'bob' }]) });
+			TeamMember.findPaginatedMembersInfoByTeamId.returns({
+				cursor: [{ userId: 'alice', roles: ['owner'], createdBy, createdAt }],
+				totalCount: Promise.resolve(1),
+			});
+			Users.findActive.returns({
+				toArray: sinon.stub().resolves([{ _id: 'alice', username: 'alice', name: 'Alice', status: 'online', settings: {} }]),
+			});
+		});
+
+		it('should only read the users that belong to the team, and only the fields it returns', async () => {
+			await service.members('alice', 'team-id', false);
+
+			const [filter, options] = Users.findActive.firstCall.args;
+			expect(filter).to.deep.equal({ $and: [{}, { _id: { $in: ['alice', 'bob'] } }] });
+			expect(options).to.deep.equal({ projection: { username: 1, name: 1, status: 1, settings: 1 } });
+		});
+
+		it('should keep a caller condition on _id together with the team restriction', async () => {
+			await service.members('alice', 'team-id', true, { offset: 0, count: 10 }, { _id: { $ne: 'bob' } });
+
+			const [filter] = Users.findActive.firstCall.args;
+			expect(filter).to.deep.equal({ $and: [{ _id: { $ne: 'bob' } }, { _id: { $in: ['alice', 'bob'] } }] });
+		});
+
+		it('should return the page of members with the total', async () => {
+			const result = await service.members('alice', 'team-id', false, { offset: 0, count: 10 });
+
+			expect(TeamMember.findPaginatedMembersInfoByTeamId.firstCall.args).to.deep.equal(['team-id', 10, 0, { userId: { $in: ['alice'] } }]);
+			expect(result).to.deep.equal({
+				total: 1,
+				records: [
+					{
+						user: { _id: 'alice', username: 'alice', name: 'Alice', status: 'online', settings: {} },
+						roles: ['owner'],
+						createdBy,
+						createdAt,
+					},
+				],
+			});
+		});
 	});
 
 	it('should not forward client room options to room creation', async () => {
