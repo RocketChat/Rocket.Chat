@@ -6,6 +6,7 @@ import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import { RoomBridge, suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
+import { Room } from '@rocket.chat/core-services';
 import type {
 	IAbacAttributeDefinition,
 	ISubscription,
@@ -14,10 +15,17 @@ import type {
 	IMessage as ICoreMessage,
 	MinimalApp,
 } from '@rocket.chat/core-typings';
-import { Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
+import { isRoomNativeFederated } from '@rocket.chat/core-typings';
+import { Integrations, Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort } from 'mongodb';
 
+import { callbacks } from '../../../lib/callbacks';
+import {
+	notifyOnIntegrationChangedByChannels,
+	notifyOnRoomChangedById,
+	notifyOnSubscriptionChangedByRoomId,
+} from '../../../lib/notifyListener';
 import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { deleteRoom } from '../../../lib/rooms/deleteRoom';
 import { removeUserFromRoom } from '../../../lib/rooms/removeUserFromRoom';
@@ -79,7 +87,16 @@ const rawRoomProjection: FindOptions<ICoreRoom>['projection'] = {
 	responseBy: 1,
 };
 
+type PendingRoomRename = {
+	previousRoom: ICoreRoom;
+	subscriptionsPending: boolean;
+	integrationsOldName?: string;
+	callbackPending: boolean;
+};
+
 export class AppRoomBridge extends RoomBridge {
+	private readonly pendingRenames = new Map<string, PendingRoomRename>();
+
 	constructor(private readonly orch: IAppServerOrchestrator) {
 		super();
 	}
@@ -287,10 +304,100 @@ export class AppRoomBridge extends RoomBridge {
 		return this.orch.getConverters()?.get('rooms').convertRoom(room);
 	}
 
+	private async handleRoomRename(pending: PendingRoomRename, targetRoom: ICoreRoom): Promise<void> {
+		const updatedName = targetRoom.name;
+		const updatedDisplayName = targetRoom.fname ?? targetRoom.name;
+		let firstError: unknown;
+		let hasError = false;
+		const captureError = (error: unknown) => {
+			if (!hasError) {
+				hasError = true;
+				firstError = error;
+			}
+		};
+
+		if (pending.subscriptionsPending) {
+			try {
+				if (isRoomNativeFederated(targetRoom)) {
+					if (updatedDisplayName) {
+						await Subscriptions.updateFnameByRoomId(targetRoom._id, updatedDisplayName);
+					}
+				} else if (targetRoom.prid) {
+					if (updatedName && updatedName !== pending.previousRoom.name) {
+						await Subscriptions.updateNameAndAlertByRoomId(targetRoom._id, updatedName, updatedDisplayName ?? updatedName);
+					} else if (updatedDisplayName) {
+						await Subscriptions.updateFnameByRoomId(targetRoom._id, updatedDisplayName);
+					}
+				} else if (updatedName) {
+					await Subscriptions.updateNameAndAlertByRoomId(targetRoom._id, updatedName, updatedDisplayName ?? updatedName);
+				} else if (updatedDisplayName) {
+					await Subscriptions.updateDisplayNameByRoomId(targetRoom._id, updatedDisplayName);
+				}
+
+				void notifyOnSubscriptionChangedByRoomId(targetRoom._id);
+				pending.subscriptionsPending = false;
+			} catch (error) {
+				captureError(error);
+			}
+		}
+
+		if (pending.integrationsOldName && updatedName && !targetRoom.prid && !isRoomNativeFederated(targetRoom)) {
+			if (updatedName !== pending.integrationsOldName) {
+				try {
+					await Integrations.updateRoomName(pending.integrationsOldName, updatedName);
+					void notifyOnIntegrationChangedByChannels([`#${updatedName}`]);
+					pending.integrationsOldName = undefined;
+				} catch (error) {
+					captureError(error);
+				}
+			} else {
+				pending.integrationsOldName = undefined;
+			}
+		}
+
+		if (pending.callbackPending) {
+			try {
+				const actorId = pending.previousRoom.u?._id ?? targetRoom.u?._id;
+				const user = actorId ? await Users.findOneById(actorId) : null;
+
+				if (user && updatedDisplayName) {
+					await callbacks.run('afterRoomNameChange', {
+						room: pending.previousRoom,
+						name: updatedDisplayName,
+						oldName: pending.previousRoom.name ?? '',
+						user,
+					});
+				}
+				pending.callbackPending = false;
+			} catch (error) {
+				captureError(error);
+			}
+		}
+
+		if (hasError) {
+			throw firstError;
+		}
+	}
+
 	protected async update(room: IRoom, members: Array<string> = [], appId: string): Promise<void> {
 		this.orch.debugLog(`The App ${appId} is updating a room.`);
 
+		const previousRoom = await Rooms.findOneById(room.id);
+		if (!previousRoom) {
+			throw new Error('Room id not found');
+		}
+
 		const rm = await this.orch.getConverters()?.get('rooms').convertAppRoom(room, true);
+
+		const isRename =
+			previousRoom.t !== 'd' &&
+			Boolean((rm.name && rm.name !== previousRoom.name) || (rm.fname && rm.fname !== previousRoom.fname));
+		const existingPending = this.pendingRenames.get(room.id);
+		const hasNameFields = previousRoom.t !== 'd' && Boolean(rm.name || rm.fname);
+
+		if (isRename) {
+			await Room.beforeNameChange(previousRoom);
+		}
 
 		const updateResult = await Rooms.updateOne({ _id: room.id }, { $set: rm });
 
@@ -298,20 +405,71 @@ export class AppRoomBridge extends RoomBridge {
 			throw new Error('Room id not found');
 		}
 
-		for (const username of members) {
-			const member = await Users.findOneByUsername(username, {});
+		let hasRenameError = false;
+		let renameError: unknown;
+		const pending: PendingRoomRename | undefined = isRename
+			? {
+					previousRoom: existingPending?.callbackPending ? existingPending.previousRoom : previousRoom,
+					subscriptionsPending: true,
+					integrationsOldName:
+						existingPending?.integrationsOldName ??
+						(Boolean(rm.name && rm.name !== previousRoom.name) &&
+						Boolean(previousRoom.name) &&
+						!previousRoom.prid &&
+						!isRoomNativeFederated(previousRoom)
+							? previousRoom.name
+							: undefined),
+					callbackPending: true,
+				}
+			: hasNameFields
+				? existingPending
+				: undefined;
 
-			if (!member) {
-				continue;
+		if (pending) {
+			const targetRoom: ICoreRoom = {
+				...previousRoom,
+				...(rm.name && { name: rm.name }),
+				...(rm.fname && { fname: rm.fname }),
+			};
+
+			try {
+				await this.handleRoomRename(pending, targetRoom);
+				this.pendingRenames.delete(room.id);
+			} catch (error) {
+				this.pendingRenames.set(room.id, pending);
+				hasRenameError = true;
+				renameError = error;
 			}
+		}
 
-			await addUserToRoom(room.id, member);
+		void notifyOnRoomChangedById(room.id);
+
+		try {
+			for (const username of members) {
+				const member = await Users.findOneByUsername(username, {});
+
+				if (!member) {
+					continue;
+				}
+
+				await addUserToRoom(room.id, member);
+			}
+		} catch (memberError) {
+			if (!hasRenameError) {
+				throw memberError;
+			}
+			this.orch.debugLog(`Failed to add members after room rename failure for "${room.id}".`, memberError);
+		}
+
+		if (hasRenameError) {
+			throw renameError;
 		}
 	}
 
 	protected async delete(roomId: string, appId: string): Promise<void> {
 		this.orch.debugLog(`The App ${appId} is deleting a room.`);
 		await deleteRoom(roomId);
+		this.pendingRenames.delete(roomId);
 	}
 
 	protected async createDiscussion(
