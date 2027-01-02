@@ -1,5 +1,6 @@
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, SmarshHistory, Users, Rooms } from '@rocket.chat/models';
+import { escapeHTML } from '@rocket.chat/tools';
 import moment from 'moment-timezone';
 
 import { i18n } from '../../../lib/i18n';
@@ -58,6 +59,12 @@ export const generateEml = async (): Promise<void> => {
 			const cursor = Messages.find(query);
 
 			for await (const message of cursor) {
+				// A deleted author must stay in the archive: the row is completed below from the username on the message.
+				const sender = await Users.findOneById(message.u._id);
+				// The stored display name is left as it was; the fallback can be the raw username or id, which a custom
+		// username validation pattern can fill with characters a mail client would read as an entity.
+		const senderName = sender?.name ?? escapeHTML(message.u.username ?? message.u._id);
+
 				rows.push(opentr);
 
 				// The timestamp
@@ -68,19 +75,15 @@ export const generateEml = async (): Promise<void> => {
 
 				// The sender
 				rows.push(open20td);
-				const sender = await Users.findOne({ _id: message.u._id });
-				if (!sender) {
-					return;
-				}
-				if (data.users.indexOf(sender?._id) === -1) {
+				if (sender && data.users.indexOf(sender._id) === -1) {
 					data.users.push(sender._id);
 				}
 
 				// Get the user's email, can be nothing if it is an unconfigured bot account (like rocket.cat)
-				if (sender.emails?.[0]?.address) {
-					rows.push(`${sender.name} &lt;${sender.emails[0].address}&gt;`);
+				if (sender?.emails?.[0]?.address) {
+					rows.push(`${senderName} &lt;${sender.emails[0].address}&gt;`);
 				} else {
-					rows.push(`${sender.name} &lt;${smarshMissingEmail}&gt;`);
+					rows.push(`${senderName} &lt;${smarshMissingEmail}&gt;`);
 				}
 				rows.push(closetd);
 
