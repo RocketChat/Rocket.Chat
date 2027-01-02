@@ -2,42 +2,54 @@ import type { CalendarEventImportProps } from '@rocket.chat/rest-typings';
 
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
+import { getSettingValueById } from './utils/getSettingValueById';
+import { getUserInfo } from './utils/getUserInfo';
 import { test, expect, type BaseTest } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
 test.describe('Calendar', () => {
+	let previousBusyStatusEnabled: unknown;
+
 	test.beforeAll(async ({ api }) => {
+		previousBusyStatusEnabled = await getSettingValueById(api, 'Calendar_BusyStatus_Enabled');
 		expect((await api.post('/settings/Calendar_BusyStatus_Enabled', { value: true })).status()).toBe(200);
 	});
 
 	test.afterAll(async ({ api }) => {
-		expect((await api.post('/settings/Calendar_BusyStatus_Enabled', { value: false })).status()).toBe(200);
+		expect((await api.post('/settings/Calendar_BusyStatus_Enabled', { value: previousBusyStatusEnabled })).status()).toBe(200);
 	});
 
 	test.describe('Status changes', () => {
-		test.beforeEach(async ({ page, api }) => {
-			expect((await api.post('/users.setStatus', { status: 'away', message: '' })).status()).toBe(200);
+		const importedEventIds: string[] = [];
+
+		test.beforeEach(async ({ page }) => {
 			await new HomeChannel(page).goto();
 		});
 
-		test('Should change user status back to away when there are overlapping imported events', async ({ page, api }) => {
-			await expect(page.getByRole('button', { name: 'User menu' })).toHaveAccessibleDescription('Away');
+		test.afterEach(async ({ api }) => {
+			for (const eventId of importedEventIds.splice(0)) {
+				expect((await api.post('/calendar-events.delete', { eventId })).status()).toBe(200);
+			}
+		});
+
+		test('Should change user status to busy while overlapping imported events are in progress', async ({ api }) => {
+			const status = async () => (await getUserInfo(api, Users.admin.data.username))?.status;
+
+			await expect.poll(status).toBe('online');
 
 			const event1 = await importCalendarEvent(api, { start: 10, end: 20 });
-			await importCalendarEvent(api, { start: 13, end: 23 });
+			importedEventIds.push(event1.id);
+			importedEventIds.push((await importCalendarEvent(api, { start: 13, end: 23 })).id);
 			const event3 = await importCalendarEvent(api, { start: 17, end: 27 });
+			importedEventIds.push(event3.id);
 
 			await test.step('Should change status to busy', async () => {
-				await expect(page.getByRole('button', { name: 'User menu' })).toHaveAccessibleDescription('Busy', {
-					timeout: event1.startTime.getTime() - Date.now() + 5000,
-				});
+				await expect.poll(status, { timeout: event1.startTime.getTime() - Date.now() + 5000 }).toBe('busy');
 			});
 
-			await test.step('Should change status to away again', async () => {
-				await expect(page.getByRole('button', { name: 'User menu' })).toHaveAccessibleDescription('Away', {
-					timeout: event3.endTime.getTime() - Date.now() + 5000,
-				});
+			await test.step('Should change status back to online', async () => {
+				await expect.poll(status, { timeout: event3.endTime.getTime() - Date.now() + 5000 }).toBe('online');
 			});
 		});
 	});
