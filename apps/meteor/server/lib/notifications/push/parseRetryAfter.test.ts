@@ -21,6 +21,8 @@ describe('parseRetryAfterMs', () => {
 	it('waits until an HTTP date, and never a negative time', () => {
 		expect(parseRetryAfterMs('Wed, 21 Oct 2026 07:28:00 GMT', now)).to.equal(28 * 60 * 1000);
 		expect(parseRetryAfterMs('Wed, 21 Oct 2026 06:00:00 GMT', now)).to.equal(0);
+		expect(parseRetryAfterMs('Wednesday, 21-Oct-26 07:28:00 GMT', now)).to.equal(28 * 60 * 1000);
+		expect(parseRetryAfterMs('Wed Oct 21 07:28:00 2026', now)).to.equal(28 * 60 * 1000);
 	});
 
 	it('falls back to 60 seconds for invalid values', () => {
