@@ -1,4 +1,5 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { Readable } from 'node:stream';
 
 import * as apps from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -257,7 +258,24 @@ describe('api', () => {
 			expect(sent.attachments).to.deep.equal(attachments);
 		});
 
-		it('should reject an invalid recipient in a list before the Apps hook, the count and the delivery', async () => {
+		it('should keep an attachment stream out of the payload the app hook receives', async () => {
+		const stream = Readable.from(['file body']);
+		const attachments = [{ filename: 'report.txt', content: stream }];
+		let hookPayload: any;
+
+		triggerEvent.callsFake((_event: string, data: any) => {
+			hookPayload = data.email;
+			return undefined;
+		});
+
+		await Mailer.sendNoWrap({ ...email, html: ' Body ', attachments });
+
+		const sent = await deliveredEmail();
+		expect(hookPayload.attachments).to.be.undefined;
+		expect(sent.attachments).to.deep.equal(attachments);
+	});
+
+	it('should reject an invalid recipient in a list before the Apps hook, the count and the delivery', async () => {
 			await expect(Mailer.send({ ...email, to: ['ana@example.com', 'not-an-address'], text: 'Hello' })).to.be.rejectedWith('invalid email');
 
 			expect(await deliveredEmail()).to.be.undefined;
