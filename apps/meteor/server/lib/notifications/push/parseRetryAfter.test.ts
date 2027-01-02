@@ -52,4 +52,23 @@ describe('parseRetryAfterMs', () => {
 			parseRetryAfterMs('Sunday, 06-Nov-50 08:49:37 GMT', testNow),
 		).to.equal(2 ** 31 - 1);
 	});
+
+	it('parses HTTP dates correctly in positive-offset timezones', () => {
+		const { execFileSync } = require('node:child_process');
+
+		const result = execFileSync(
+			process.execPath,
+			[
+				'--import',
+				'tsx',
+				'-e',
+				`const { parseRetryAfterMs } = require('./server/lib/notifications/push/parseRetryAfter.ts');
+				const now = Date.parse('Wed, 21 Oct 2026 07:00:00 GMT');
+				console.log(parseRetryAfterMs('Wed, 21 Oct 2026 07:28:00 GMT', now));`,
+			],
+			{ env: { ...process.env, TZ: 'Asia/Kolkata' }, encoding: 'utf8' },
+		);
+
+		expect(Number(result.trim())).to.equal(28 * 60 * 1000);
+	});
 });

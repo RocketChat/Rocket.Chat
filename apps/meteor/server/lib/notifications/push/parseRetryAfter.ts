@@ -4,6 +4,7 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const IMF_FIXDATE = /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 const RFC_850_DATE = /^[A-Za-z]+, \d{2}-[A-Za-z]{3}-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
 const ASCTIME_DATE = /^[A-Za-z]{3} [A-Za-z]{3} {1,2}\d{1,2} \d{2}:\d{2}:\d{2} \d{4}$/;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function isValidCalendarDate(date: number, value: string): boolean {
 	const parsed = new Date(date);
@@ -17,27 +18,27 @@ function isValidCalendarDate(date: number, value: string): boolean {
 		if (!match) return false;
 
 		day = Number(match[1]);
-		month = Date.parse(`${match[2]} 1, 2000`) >= 0 ? new Date(`${match[2]} 1, 2000`).getUTCMonth() : -1;
+		month = MONTHS.indexOf(match[2]);
 		year = Number(match[3]);
 	} else if (RFC_850_DATE.test(value)) {
 		const match = value.match(/^[A-Za-z]+, (\d{2})-([A-Za-z]{3})-(\d{2})/);
 		if (!match) return false;
 
 		day = Number(match[1]);
-		month = new Date(`${match[2]} 1, 2000`).getUTCMonth();
+		month = MONTHS.indexOf(match[2]);
 		year = parsed.getUTCFullYear();
 	} else if (ASCTIME_DATE.test(value)) {
 		const match = value.match(/^[A-Za-z]{3} ([A-Za-z]{3}) {1,2}(\d{1,2}) \d{2}:\d{2}:\d{2} (\d{4})/);
 		if (!match) return false;
 
-		month = new Date(`${match[1]} 1, 2000`).getUTCMonth();
+		month = MONTHS.indexOf(match[1]);
 		day = Number(match[2]);
 		year = Number(match[3]);
 	} else {
 		return false;
 	}
 
-	return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month && parsed.getUTCDate() === day;
+	return month !== -1 && parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month && parsed.getUTCDate() === day;
 }
 
 export function parseRetryAfterMs(header: string | null, now = Date.now()): number {
