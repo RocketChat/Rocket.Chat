@@ -106,6 +106,7 @@ export const LoginForm = ({ setLoginRoute }: LoginFormProps) => {
 		router.navigate({ pathname: router.getLocationPathname(), search }, { replace: true });
 	}, [oauthError, router, setErrorOnSubmit]);
 	const isResetPasswordAllowed = useSetting('Accounts_PasswordReset', true);
+	const registrationMode = useSetting<'Public' | 'Disabled' | 'Secret URL'>('Accounts_RegistrationForm', 'Public');
 	const login = useLoginWithPassword();
 	const showFormLogin = useSetting('Accounts_ShowFormLogin', true);
 
@@ -262,11 +263,13 @@ export const LoginForm = ({ setLoginRoute }: LoginFormProps) => {
 								{t('registration.component.login')}
 							</Button>
 						</ButtonGroup>
-						<p>
-							<Trans i18nKey='registration.page.login.register'>
-								New here? <ActionLink onClick={(): void => setLoginRoute('register')}>Create an account</ActionLink>
-							</Trans>
-						</p>
+						{registrationMode === 'Public' && (
+							<p>
+								<Trans i18nKey='registration.page.login.register'>
+									New here? <ActionLink onClick={(): void => setLoginRoute('register')}>Create an account</ActionLink>
+								</Trans>
+							</p>
+						)}
 					</FormFooter>
 				</>
 			)}

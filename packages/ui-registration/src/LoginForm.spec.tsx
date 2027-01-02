@@ -41,3 +41,32 @@ it('should show no error message for an error code in the address that the form 
 	expect(container.querySelector('[aria-live="assertive"]')).toBeNull();
 	expect(screen.getByRole('button', { name: 'registration.component.login' })).toBeInTheDocument();
 });
+
+const renderLoginForm = (registrationMode: 'Public' | 'Disabled' | 'Secret URL') => {
+	render(<LoginForm setLoginRoute={jest.fn()} />, {
+		wrapper: mockAppRoot()
+			.withSetting('Accounts_ShowFormLogin', true)
+			.withSetting('Accounts_RegistrationForm', registrationMode)
+			.withRouter({
+				navigate: jest.fn(),
+				getLocationPathname: () => '/home',
+				getSearchParameters: () => ({}),
+			})
+			.build(),
+	});
+};
+
+// The mock i18n answers with the key when a translation is missing, so match the English text or the key.
+const registerLinkName = /create an account|registration\.page\.login\.register/i;
+
+it('should hide the create an account link when registration is disabled', () => {
+	renderLoginForm('Disabled');
+
+	expect(screen.queryByRole('link', { name: registerLinkName })).not.toBeInTheDocument();
+});
+
+it('should show the create an account link when registration is open to everyone', () => {
+	renderLoginForm('Public');
+
+	expect(screen.getByRole('link', { name: registerLinkName })).toBeInTheDocument();
+});
