@@ -18,7 +18,11 @@ export const sendEmail = async (data: { files: string[]; subject: string; body: 
 		const file = await Uploads.findOneById(fileId);
 		// `file.store` holds a store name such as `GridFS:Uploads` or `FileSystem:Uploads`; the collection name
 		// and the `fileSystem` alias the old check compared against never appear here, so no file was ever read.
-		const store = file?.store ? UploadFS.getStore(file.store) : undefined;
+		if (!file?.store) {
+			continue;
+		}
+
+		const store = UploadFS.getStore(file.store);
 
 		if (!store) {
 			continue;
