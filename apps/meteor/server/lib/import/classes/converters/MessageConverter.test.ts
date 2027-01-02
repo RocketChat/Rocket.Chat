@@ -65,6 +65,17 @@ describe('Message Converter', () => {
 			});
 		});
 
+		it('preserves imported pins without attributing them to the message author', async () => {
+			const converter = new MessageConverter({ workInMemory: true });
+			converter._cache.addRoom('general', 'main');
+
+			await converter.insertMessage({ ...messageToImport, pinned: true });
+
+			const saved = insertMessage.firstCall.args[1];
+			expect(saved).to.include({ rid: 'main', pinned: true });
+			expect(saved).not.to.have.property('pinnedBy');
+		});
+
 		it('should save messages with an invalid timestamp at the time of the import, each after the previous one', async () => {
 			const clock = sinon.useFakeTimers({ now: 1790000000000, toFake: ['Date'] });
 			try {

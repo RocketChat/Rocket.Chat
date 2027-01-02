@@ -63,6 +63,7 @@ type SlackMessage = {
 	}[];
 	type: 'message';
 	subtype?: string;
+	pinned_to?: string[];
 	files?: SlackFile[];
 	text: string;
 	edited?: {
@@ -508,6 +509,10 @@ export class SlackImporter extends Importer {
 						fileMessage.tmid = this.makeSlackMessageId(slackChannelId, message.thread_ts);
 					}
 
+					if (newMessage.pinned && !message.files?.length) {
+						fileMessage.pinned = true;
+					}
+
 					await this.converter.addMessage(fileMessage, this._useUpsert);
 				}
 				break;
@@ -544,6 +549,10 @@ export class SlackImporter extends Importer {
 			},
 		};
 
+		if (Array.isArray(message.pinned_to) && message.pinned_to.includes(slackChannelId)) {
+			newMessage.pinned = true;
+		}
+
 		// Process the reactions
 		if (message.reactions && message.reactions.length > 0) {
 			newMessage.reactions = message.reactions.reduce(
@@ -579,6 +588,11 @@ export class SlackImporter extends Importer {
 
 					if (message.thread_ts && message.thread_ts !== message.ts) {
 						fileMessage.tmid = this.makeSlackMessageId(slackChannelId, message.thread_ts);
+					}
+
+					// A file share has no separate text message. Keep one pin even when it contains multiple files.
+					if (newMessage.pinned && message.subtype === 'file_share' && fileIndex === 1) {
+						fileMessage.pinned = true;
 					}
 
 					await this.converter.addMessage(fileMessage, this._useUpsert);

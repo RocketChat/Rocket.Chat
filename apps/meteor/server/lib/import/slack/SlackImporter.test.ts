@@ -181,6 +181,48 @@ describe('SlackImporter', () => {
 		});
 	});
 
+	describe('prepareMessageObject - pinned messages', () => {
+		const message = { type: 'message', ts: '1234567890.000001', user: 'U12345', text: 'Release notes' };
+
+		it('preserves a pin for the imported channel', async () => {
+			await importer.prepareMessageObject({ ...message, pinned_to: ['C1', 'C2'] }, {}, 'C2');
+
+			expect(addMessageStub.firstCall.args[0]).to.include({ rid: 'C2', msg: message.text, pinned: true });
+		});
+
+		it('pins the original message only when a regular message has attachments', async () => {
+			const file = { id: 'F1', name: 'notes.txt', url_private_download: 'https://files.slack.com/F1' };
+			await importer.prepareMessageObject({ ...message, pinned_to: ['C1'], files: [file] }, {}, 'C1');
+
+			const pinned = addMessageStub.getCalls().filter((call) => call.args[0].pinned);
+			expect(pinned).to.have.lengthOf(1);
+			expect(pinned[0].args[0].msg).to.equal(message.text);
+		});
+
+		it('preserves one pin for file shares without a separate text message', async () => {
+			const share = { ...message, subtype: 'file_share', pinned_to: ['C1'] };
+			const file = { id: 'F1', name: 'notes.txt', url_private_download: 'https://files.slack.com/F1' };
+			await importer.prepareMessageObject({ ...share, file }, {}, 'C1');
+			expect(addMessageStub.firstCall.args[0]).to.include({ pinned: true, _hidden: true });
+
+			addMessageStub.resetHistory();
+			await importer.prepareMessageObject({ ...share, files: [file, { ...file, id: 'F2' }] }, {}, 'C1');
+			expect(addMessageStub.callCount).to.equal(2);
+			expect(addMessageStub.firstCall.args[0]).to.include({ pinned: true, _hidden: true });
+			expect(addMessageStub.secondCall.args[0]).not.to.have.property('pinned');
+		});
+
+		it('omits pin state for unpinned messages and pins in other channels', async () => {
+			await importer.prepareMessageObject(message, {}, 'C1');
+			await importer.prepareMessageObject({ ...message, pinned_to: ['C10'] }, {}, 'C1');
+
+			expect(addMessageStub.callCount).to.equal(2);
+			for (const call of addMessageStub.getCalls()) {
+				expect(call.args[0]).not.to.have.property('pinned');
+			}
+		});
+	});
+
 	describe('prepareMessageObject - messages with files', () => {
 		it('should create hidden file messages for messages with files array', async () => {
 			const message = {

@@ -32,6 +32,7 @@ export interface IImportMessage {
 	ts: Date;
 	t?: string;
 	reactions?: Record<string, IImportMessageReaction>;
+	pinned?: boolean;
 	groupable?: boolean;
 
 	tmid?: string;
