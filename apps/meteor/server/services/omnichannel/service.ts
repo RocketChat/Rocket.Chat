@@ -36,22 +36,8 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 			void this.queueWorker.shouldStart();
 		});
 
-		License.onLimitReached('monthlyActiveContacts', async (): Promise<void> => {
-			if (this.queueWorker.isRunning()) {
-				await this.queueWorker.stop();
-			}
-		});
-
 		License.onValidateLicense(async (): Promise<void> => {
 			if (RoutingManager.isMethodSet()) {
-				await this.queueWorker.shouldStart();
-			}
-		});
-
-		// NOTE: When there's no license or license is invalid, we fallback to CE behavior
-		// CE behavior means there's no MAC limit, so we start the queue
-		License.onInvalidateLicense(async (): Promise<void> => {
-			if (this.queueWorker.isRunning()) {
 				await this.queueWorker.shouldStart();
 			}
 		});
