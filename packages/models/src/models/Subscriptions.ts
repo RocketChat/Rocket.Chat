@@ -1853,6 +1853,16 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.findOneAndDelete(query);
 	}
 
+	removeBannedByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null> {
+		const query = {
+			'rid': roomId,
+			'u._id': userId,
+			'status': 'BANNED' as const,
+		};
+
+		return this.findOneAndDelete(query);
+	}
+
 	async removeByRoomIds(rids: string[], options?: { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult> {
 		return this.deleteMany({ rid: { $in: rids } }, options);
 	}

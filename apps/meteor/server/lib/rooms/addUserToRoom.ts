@@ -106,7 +106,7 @@ export const addUserToRoom = async (
 		}
 
 		// Room count and __rooms were already adjusted during ban, so only delete the banned subscription document.
-		const deletedSub = await Subscriptions.removeByRoomIdAndUserId(rid, userToBeAdded._id);
+		const deletedSub = await Subscriptions.removeBannedByRoomIdAndUserId(rid, userToBeAdded._id);
 		if (!deletedSub) {
 			return true;
 		}
