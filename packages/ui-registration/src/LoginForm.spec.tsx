@@ -70,3 +70,9 @@ it('should show the create an account link when registration is open to everyone
 
 	expect(screen.getByRole('link', { name: registerLinkName })).toBeInTheDocument();
 });
+
+it('should hide the create an account link when registration needs a secret URL', () => {
+	renderLoginForm('Secret URL');
+
+	expect(screen.queryByRole('link', { name: registerLinkName })).not.toBeInTheDocument();
+});
