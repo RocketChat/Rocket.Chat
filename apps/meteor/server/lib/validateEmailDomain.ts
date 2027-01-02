@@ -12,27 +12,22 @@ const dnsResolveMx = util.promisify(dns.resolveMx);
 let emailDomainBlackList: string[] = [];
 let emailDomainWhiteList: string[] = [];
 
-settings.watch<string>('Accounts_BlockedDomainsList', (value) => {
+const parseDomainList = (value: string | undefined): string[] => {
 	if (!value) {
-		emailDomainBlackList = [];
-		return;
+		return [];
 	}
 
-	emailDomainBlackList = value
+	return value
 		.split(',')
-		.filter(Boolean)
-		.map((domain) => domain.trim());
+		.map((domain) => domain.trim().toLowerCase())
+		.filter(Boolean);
+};
+
+settings.watch<string>('Accounts_BlockedDomainsList', (value) => {
+	emailDomainBlackList = parseDomainList(value);
 });
 settings.watch<string>('Accounts_AllowedDomainsList', (value) => {
-	if (!value) {
-		emailDomainWhiteList = [];
-		return;
-	}
-
-	emailDomainWhiteList = value
-		.split(',')
-		.filter(Boolean)
-		.map((domain) => domain.trim());
+	emailDomainWhiteList = parseDomainList(value);
 });
 
 export const validateEmailDomain = async function (email: string | undefined) {
@@ -43,7 +38,7 @@ export const validateEmailDomain = async function (email: string | undefined) {
 		});
 	}
 
-	const emailDomain = email.substr(email.lastIndexOf('@') + 1);
+	const emailDomain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 
 	if (emailDomainWhiteList.length && !emailDomainWhiteList.includes(emailDomain)) {
 		throw new ClientSafeError('error-invalid-domain', 'The email domain is not in whitelist', {
@@ -51,9 +46,8 @@ export const validateEmailDomain = async function (email: string | undefined) {
 		});
 	}
 	if (
-		emailDomainBlackList.length &&
-		(emailDomainBlackList.indexOf(emailDomain) !== -1 ||
-			(settings.get('Accounts_UseDefaultBlockedDomainsList') && emailDomainDefaultBlackList.indexOf(emailDomain) !== -1))
+		emailDomainBlackList.includes(emailDomain) ||
+		(settings.get('Accounts_UseDefaultBlockedDomainsList') && emailDomainDefaultBlackList.includes(emailDomain))
 	) {
 		throw new ClientSafeError('error-email-domain-blacklisted', 'The email domain is blacklisted', {
 			function: 'RocketChat.validateEmailDomain',
