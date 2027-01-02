@@ -5,23 +5,33 @@
 //  files: ['i3nc9l3mn']
 // }
 import { Uploads } from '@rocket.chat/models';
+import type { SendMailOptions } from 'nodemailer';
 
 import * as Mailer from '../../../lib/notifications/email/api';
 import { settings } from '../../../settings';
 import { UploadFS } from '../../../ufs';
 
 export const sendEmail = async (data: { files: string[]; subject: string; body: string }) => {
-	const attachments = [];
+	const attachments: NonNullable<SendMailOptions['attachments']> = [];
 
 	for (const fileId of data.files) {
 		const file = await Uploads.findOneById(fileId);
-		if (file?.store === 'rocketchat_uploads' || file?.store === 'fileSystem') {
-			const rs = await UploadFS.getStore(file.store).getReadStream(fileId, file);
-			attachments.push({
-				filename: file.name,
-				streamSource: rs,
-			});
+		// `file.store` holds a store name such as `GridFS:Uploads` or `FileSystem:Uploads`; the collection name
+		// and the `fileSystem` alias the old check compared against never appear here, so no file was ever read.
+		if (!file?.store) {
+			continue;
 		}
+
+		const store = UploadFS.getStore(file.store);
+
+		if (!store) {
+			continue;
+		}
+
+		attachments.push({
+			filename: file.name,
+			content: await store.getReadStream(fileId, file),
+		});
 	}
 
 	await Mailer.sendNoWrap({
@@ -29,5 +39,6 @@ export const sendEmail = async (data: { files: string[]; subject: string; body: 
 		from: settings.get('From_Email'),
 		subject: data.subject,
 		html: data.body,
+		attachments,
 	});
 };
