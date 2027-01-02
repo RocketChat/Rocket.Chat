@@ -11,6 +11,9 @@ describe('parseRetryAfterMs', () => {
 		expect(parseRetryAfterMs(null, now)).to.equal(60_000);
 		expect(parseRetryAfterMs('', now)).to.equal(60_000);
 		expect(parseRetryAfterMs('   ', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('Thu, 30 Feb 2023 07:28:00 GMT', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('Thu Feb 30 07:28:00 2023', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('Thu, 31 Apr 2023 07:28:00 GMT', now)).to.equal(60_000);
 	});
 
 	it('converts a number of seconds to milliseconds', () => {
@@ -23,6 +26,8 @@ describe('parseRetryAfterMs', () => {
 		expect(parseRetryAfterMs('Wed, 21 Oct 2026 06:00:00 GMT', now)).to.equal(0);
 		expect(parseRetryAfterMs('Wednesday, 21-Oct-26 07:28:00 GMT', now)).to.equal(28 * 60 * 1000);
 		expect(parseRetryAfterMs('Wed Oct 21 07:28:00 2026', now)).to.equal(28 * 60 * 1000);
+		expect(parseRetryAfterMs('Tue, 28 Feb 2023 07:28:00 GMT', now)).to.equal(0);
+	expect(parseRetryAfterMs('Thu, 29 Feb 2024 07:28:00 GMT', now)).to.equal(0);
 	});
 
 	it('falls back to 60 seconds for invalid values', () => {
