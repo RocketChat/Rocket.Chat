@@ -15,6 +15,14 @@ const NotFoundState = ({ title, subtitle }: NotFoundProps) => {
 		router.navigate('/home');
 	};
 
+	const handleGoBackClick = () => {
+		if (window.history.length > 1) {
+			router.navigate(-1);
+			return;
+		}
+		router.navigate('/home');
+	};
+
 	return (
 		<Box display='flex' justifyContent='center' height='full'>
 			<States>
@@ -23,6 +31,7 @@ const NotFoundState = ({ title, subtitle }: NotFoundProps) => {
 				<StatesSubtitle>{subtitle}</StatesSubtitle>
 				<Box marginBlockStart='x16'>
 					<StatesActions>
+						<StatesAction onClick={handleGoBackClick}>{t('Back')}</StatesAction>
 						<StatesAction onClick={handleGoHomeClick}>{t('Homepage')}</StatesAction>
 					</StatesActions>
 				</Box>
