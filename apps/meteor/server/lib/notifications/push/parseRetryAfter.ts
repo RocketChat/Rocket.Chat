@@ -53,8 +53,24 @@ export function parseRetryAfterMs(header: string | null, now = Date.now()): numb
 
 	let date: number | undefined;
 
-	if (IMF_FIXDATE.test(value) || RFC_850_DATE.test(value)) {
+	if (IMF_FIXDATE.test(value)) {
 		date = Date.parse(value);
+	} else if (RFC_850_DATE.test(value)) {
+		const match = value.match(/^[A-Za-z]+, \d{2}-[A-Za-z]{3}-(\d{2})/);
+
+		if (match) {
+			const currentYear = new Date(now).getUTCFullYear();
+			let year = Math.floor(currentYear / 100) * 100 + Number(match[1]);
+
+			// HTTP-date rule: dates more than 50 years in the future
+			// must be interpreted as the most recent past year with the same suffix.
+			if (year > currentYear + 50) {
+				year -= 100;
+			}
+
+			const normalizedValue = value.replace(/-(\d{2}) (?=\d{2}:)/, `-${year} `);
+			date = Date.parse(normalizedValue);
+		}
 	} else if (ASCTIME_DATE.test(value)) {
 		date = Date.parse(`${value} GMT`);
 	}

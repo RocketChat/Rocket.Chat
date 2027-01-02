@@ -27,7 +27,7 @@ describe('parseRetryAfterMs', () => {
 		expect(parseRetryAfterMs('Wednesday, 21-Oct-26 07:28:00 GMT', now)).to.equal(28 * 60 * 1000);
 		expect(parseRetryAfterMs('Wed Oct 21 07:28:00 2026', now)).to.equal(28 * 60 * 1000);
 		expect(parseRetryAfterMs('Tue, 28 Feb 2023 07:28:00 GMT', now)).to.equal(0);
-	expect(parseRetryAfterMs('Thu, 29 Feb 2024 07:28:00 GMT', now)).to.equal(0);
+		expect(parseRetryAfterMs('Thu, 29 Feb 2024 07:28:00 GMT', now)).to.equal(0);
 	});
 
 	it('falls back to 60 seconds for invalid values', () => {
@@ -43,5 +43,13 @@ describe('parseRetryAfterMs', () => {
 
 	it('caps huge values at the largest timer delay Node supports', () => {
 		expect(parseRetryAfterMs('99999999999', now)).to.equal(2 ** 31 - 1);
+	});
+
+	it('handles RFC 850 dates with years more than 50 years in the future', () => {
+		const testNow = Date.parse('Mon, 01 Jan 2026 00:00:00 GMT');
+
+		expect( 	
+			parseRetryAfterMs('Sunday, 06-Nov-50 08:49:37 GMT', testNow),
+		).to.equal(2 ** 31 - 1);
 	});
 });
