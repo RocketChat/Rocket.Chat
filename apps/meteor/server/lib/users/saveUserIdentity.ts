@@ -50,8 +50,8 @@ export async function saveUserIdentity({
 		return false;
 	}
 
-	const name = String(rawName).trim();
-	const username = String(rawUsername).trim();
+	const name = rawName !== undefined ? String(rawName).trim() : undefined;
+	const username = rawUsername !== undefined ? String(rawUsername).trim() : undefined;
 
 	const user = await Users.findOneById(_id, { session });
 	if (!user) {
@@ -60,10 +60,10 @@ export async function saveUserIdentity({
 
 	const previousUsername = user.username;
 	const previousName = user.name;
-	const nameChanged = previousName !== name;
-	const usernameChanged = previousUsername !== username;
+	const nameChanged = name !== undefined && previousName !== name;
+	const usernameChanged = username !== undefined && previousUsername !== username;
 
-	if (typeof rawUsername !== 'undefined' && usernameChanged) {
+	if (username !== undefined && usernameChanged) {
 		if (!validateName(username)) {
 			return false;
 		}
@@ -83,7 +83,7 @@ export async function saveUserIdentity({
 		}
 	}
 
-	if (typeof rawName !== 'undefined' && nameChanged) {
+	if (name !== undefined && nameChanged) {
 		if (!(await setRealName(_id, name, user, updater, session))) {
 			return false;
 		}
@@ -132,17 +132,17 @@ async function updateUsernameReferences({
 	rawName,
 	nameChanged,
 }: {
-	username: string;
+	username?: string;
 	previousUsername: string;
 	rawUsername?: string;
 	usernameChanged: boolean;
 	user: IUser;
-	name: string;
+	name?: string;
 	previousName: string | undefined;
 	rawName?: string;
 	nameChanged: boolean;
 }): Promise<void> {
-	if (usernameChanged && typeof rawUsername !== 'undefined') {
+	if (usernameChanged && username !== undefined) {
 		const fileStore = FileUpload.getStore('Avatars');
 		const previousFile = await fileStore.model.findOneByName(previousUsername);
 		const file = await fileStore.model.findOneByName(username);
@@ -191,7 +191,7 @@ async function updateUsernameReferences({
 		if (updateDirectNameResponse?.modifiedCount) {
 			void notifyOnSubscriptionChangedByNameAndRoomType({
 				t: 'd',
-				name: username,
+				name: username || previousUsername,
 			});
 		}
 

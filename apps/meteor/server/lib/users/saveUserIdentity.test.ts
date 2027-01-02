@@ -19,6 +19,16 @@ const stubs = {
 	FileUpload: sinon.stub(),
 	updateIntegrationsUsername: sinon.stub(),
 	notifyOnIntegrationChangedByChannels: sinon.stub(),
+	notifyOnSubscriptionChangedByNameAndRoomType: sinon.stub(),
+	notifyOnSubscriptionChangedByUserId: sinon.stub(),
+	notifyOnRoomChangedByUsernamesOrUids: sinon.stub(),
+	findByMention: sinon.stub(),
+	replaceUsername: sinon.stub(),
+	replaceMutedUsername: sinon.stub(),
+	replaceUsernameOfUserByUserId: sinon.stub(),
+	setUserUsernameByUserId: sinon.stub(),
+	replaceUsernameOfAgentByUserId: sinon.stub(),
+	getStore: sinon.stub(),
 };
 
 let saveUserIdentity: any;
@@ -27,7 +37,7 @@ describe('Users - saveUserIdentity', () => {
 	before(async () => {
 		mock.module('../media/file-upload', {
 			exports: {
-				FileUpload: stubs.FileUpload,
+				FileUpload: { getStore: stubs.getStore },
 			},
 		});
 		mock.module('./setUsername', {
@@ -39,9 +49,9 @@ describe('Users - saveUserIdentity', () => {
 		mock.module('../notifyListener', {
 			exports: {
 				notifyOnIntegrationChangedByChannels: stubs.notifyOnIntegrationChangedByChannels,
-				notifyOnRoomChangedByUsernamesOrUids: sinon.stub(),
-				notifyOnSubscriptionChangedByUserId: sinon.stub(),
-				notifyOnSubscriptionChangedByNameAndRoomType: sinon.stub(),
+				notifyOnRoomChangedByUsernamesOrUids: stubs.notifyOnRoomChangedByUsernamesOrUids,
+				notifyOnSubscriptionChangedByUserId: stubs.notifyOnSubscriptionChangedByUserId,
+				notifyOnSubscriptionChangedByNameAndRoomType: stubs.notifyOnSubscriptionChangedByNameAndRoomType,
 			},
 		});
 		mock.module('./setRealName', {
@@ -70,9 +80,19 @@ describe('Users - saveUserIdentity', () => {
 			updateUsernameAndMessageOfMentionByIdAndOldUsername: stubs.updateUsernameAndMessageOfMentionByIdAndOldUsername,
 			updateUsernameOfEditByUserId: stubs.updateUsernameOfEditByUserId,
 			updateAllUsernamesByUserId: stubs.updateAllUsernamesByUserId,
+			findByMention: stubs.findByMention,
+		});
+		mockModel('Rooms', {
+			replaceUsername: stubs.replaceUsername,
+			replaceMutedUsername: stubs.replaceMutedUsername,
+			replaceUsernameOfUserByUserId: stubs.replaceUsernameOfUserByUserId,
 		});
 		mockModel('Subscriptions', {
 			updateDirectNameAndFnameByName: stubs.updateDirectNameAndFnameByName,
+			setUserUsernameByUserId: stubs.setUserUsernameByUserId,
+		});
+		mockModel('LivechatDepartmentAgents', {
+			replaceUsernameOfAgentByUserId: stubs.replaceUsernameOfAgentByUserId,
 		});
 		mockModel('VideoConference', { updateUserReferences: stubs.updateUserReferences });
 		mockModel('CallHistory', { updateUserReferences: stubs.updateHistoryReferences });
@@ -180,5 +200,56 @@ describe('Users - saveUserIdentity', () => {
 
 		expect(result).to.be.false;
 		expect(stubs.notifyOnIntegrationChangedByChannels.calledOnceWith(['@newUsername'])).to.be.true;
+	});
+
+	it('preserves previous username when only name is updated', async () => {
+		stubs.findOneUserById.returns({ _id: 'valid_id', name: 'Old Name', username: 'oldUsername' });
+		stubs.setRealName.resolves(true);
+		stubs.updateDirectNameAndFnameByName.resolves({ modifiedCount: 1 });
+
+		const result = await saveUserIdentity({ _id: 'valid_id', name: 'New Name' });
+
+		expect(result).to.be.true;
+		expect(stubs.updateDirectNameAndFnameByName.calledOnceWithExactly('oldUsername', undefined, 'New Name')).to.be.true;
+		expect(stubs.notifyOnSubscriptionChangedByNameAndRoomType.calledOnceWithExactly({ t: 'd', name: 'oldUsername' })).to.be.true;
+		expect(stubs.updateUserReferences.calledOnceWithExactly('valid_id', 'oldUsername', 'New Name')).to.be.true;
+		expect(stubs.updateHistoryReferences.calledOnceWithExactly('valid_id', 'oldUsername', 'New Name')).to.be.true;
+	});
+
+	it('preserves previous name when only username is updated', async () => {
+		stubs.findOneUserById.returns({ _id: 'valid_id', name: 'Old Name', username: 'oldUsername' });
+		stubs.validateName.returns(true);
+		stubs.setUsername.resolves(true);
+		stubs.updateIntegrationsUsername.resolves({ matchedCount: 0, modifiedCount: 0 });
+		stubs.getStore.returns({ model: { findOneByName: sinon.stub().resolves(null), deleteFile: sinon.stub(), updateFileNameById: sinon.stub() } });
+		stubs.findByMention.returns((async function* () {})());
+		stubs.replaceUsername.resolves({ modifiedCount: 0 });
+		stubs.replaceMutedUsername.resolves({ modifiedCount: 0 });
+		stubs.replaceUsernameOfUserByUserId.resolves({ modifiedCount: 0 });
+		stubs.setUserUsernameByUserId.resolves({ modifiedCount: 0 });
+		stubs.replaceUsernameOfAgentByUserId.resolves({ modifiedCount: 0 });
+		stubs.updateDirectNameAndFnameByName.resolves({ modifiedCount: 1 });
+
+		const result = await saveUserIdentity({ _id: 'valid_id', username: 'newUsername' });
+
+		expect(result).to.be.true;
+		expect(stubs.updateDirectNameAndFnameByName.calledOnceWithExactly('oldUsername', 'newUsername', undefined)).to.be.true;
+		expect(stubs.notifyOnSubscriptionChangedByNameAndRoomType.calledOnceWithExactly({ t: 'd', name: 'newUsername' })).to.be.true;
+		expect(stubs.updateUserReferences.calledOnceWithExactly('valid_id', 'newUsername', 'Old Name')).to.be.true;
+		expect(stubs.updateHistoryReferences.calledOnceWithExactly('valid_id', 'newUsername', 'Old Name')).to.be.true;
+	});
+
+	it('does not update references when both name and username are omitted', async () => {
+		stubs.findOneUserById.returns({ _id: 'valid_id', name: 'Old Name', username: 'oldUsername' });
+
+		const result = await saveUserIdentity({ _id: 'valid_id' });
+
+		expect(result).to.be.true;
+		expect(stubs.setRealName.called).to.be.false;
+		expect(stubs.setUsername.called).to.be.false;
+		expect(stubs.updateDirectNameAndFnameByName.called).to.be.false;
+		expect(stubs.notifyOnSubscriptionChangedByNameAndRoomType.called).to.be.false;
+		expect(stubs.updateUserReferences.called).to.be.false;
+		expect(stubs.updateHistoryReferences.called).to.be.false;
 	});
 });
