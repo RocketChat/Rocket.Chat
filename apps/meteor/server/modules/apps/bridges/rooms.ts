@@ -318,8 +318,14 @@ export class AppRoomBridge extends RoomBridge {
 
 		if (pending.subscriptionsPending) {
 			try {
-				if (targetRoom.prid || isRoomNativeFederated(targetRoom)) {
+				if (isRoomNativeFederated(targetRoom)) {
 					if (updatedDisplayName) {
+						await Subscriptions.updateFnameByRoomId(targetRoom._id, updatedDisplayName);
+					}
+				} else if (targetRoom.prid) {
+					if (updatedName && updatedName !== pending.previousRoom.name) {
+						await Subscriptions.updateNameAndAlertByRoomId(targetRoom._id, updatedName, updatedDisplayName ?? updatedName);
+					} else if (updatedDisplayName) {
 						await Subscriptions.updateFnameByRoomId(targetRoom._id, updatedDisplayName);
 					}
 				} else if (updatedName) {

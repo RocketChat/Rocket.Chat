@@ -262,6 +262,21 @@ describe('AppRoomBridge.update', () => {
 		expect(notifyOnRoomChangedById.calledOnceWithExactly('disc-id')).to.be.true;
 	});
 
+	it('updates subscription name and fname when changing a discussion slugifiedName', async () => {
+		const previousRoom = { _id: 'disc-id', t: 'p', prid: 'parent-id', name: 'disc-slug', fname: 'Old Topic', u: { _id: 'owner-id' } };
+		findRoomById.resolves(previousRoom);
+		const bridge = makeBridge({ name: 'new-disc-slug', fname: 'New Topic' });
+
+		await bridge.update({ id: 'disc-id' } as IRoom, [], 'app-id');
+
+		expect(updateNameAndAlertByRoomId.calledOnceWithExactly('disc-id', 'new-disc-slug', 'New Topic')).to.be.true;
+		expect(updateFnameByRoomId.called).to.be.false;
+		expect(updateIntegrationRoomName.called).to.be.false;
+		expect(notifyOnSubscriptionChangedByRoomId.calledOnceWithExactly('disc-id')).to.be.true;
+		expect(callbacksRun.calledOnce).to.be.true;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('disc-id')).to.be.true;
+	});
+
 	it('skips integration rename when only the display name changes', async () => {
 		const previousRoom = { _id: 'room-id', t: 'c', name: 'same-slug', fname: 'Old Display', u: { _id: 'owner-id' } };
 		findRoomById.resolves(previousRoom);
