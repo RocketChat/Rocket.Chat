@@ -162,7 +162,7 @@ export async function sendTranscript({
 
 		let messageContent = messageType?.system
 			? DOMPurify.sanitize(`
-				<i>${messageType.text(i18n.cloneInstance({ interpolation: { escapeValue: false } }).t, message)}}</i>`)
+				<i>${messageType.text(i18n.cloneInstance({ interpolation: { escapeValue: false } }).t, message)}</i>`)
 			: escapeHtml(message.msg);
 
 		let filesHTML = '';
