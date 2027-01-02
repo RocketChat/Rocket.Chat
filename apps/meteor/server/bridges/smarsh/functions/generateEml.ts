@@ -1,5 +1,6 @@
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, SmarshHistory, Users, Rooms } from '@rocket.chat/models';
+import { escapeHTML } from '@rocket.chat/tools';
 import moment from 'moment-timezone';
 
 import { i18n } from '../../../lib/i18n';
@@ -60,7 +61,9 @@ export const generateEml = async (): Promise<void> => {
 			for await (const message of cursor) {
 				// A deleted author must stay in the archive: the row is completed below from the username on the message.
 				const sender = await Users.findOneById(message.u._id);
-				const senderName = sender?.name ?? message.u.username ?? message.u._id;
+				// The stored display name is left as it was; the fallback can be the raw username or id, which a custom
+		// username validation pattern can fill with characters a mail client would read as an entity.
+		const senderName = sender?.name ?? escapeHTML(message.u.username ?? message.u._id);
 
 				rows.push(opentr);
 
