@@ -1,0 +1,36 @@
+import { describe, it } from 'node:test';
+
+import { expect } from 'chai';
+
+import { parseRetryAfterMs } from './parseRetryAfter';
+
+const now = Date.parse('Wed, 21 Oct 2026 07:00:00 GMT');
+
+describe('parseRetryAfterMs', () => {
+	it('defaults to 60 seconds when the header is missing or blank', () => {
+		expect(parseRetryAfterMs(null, now)).to.equal(60_000);
+		expect(parseRetryAfterMs('', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('   ', now)).to.equal(60_000);
+	});
+
+	it('converts a number of seconds to milliseconds', () => {
+		expect(parseRetryAfterMs('15', now)).to.equal(15_000);
+		expect(parseRetryAfterMs('0', now)).to.equal(0);
+	});
+
+	it('waits until an HTTP date, and never a negative time', () => {
+		expect(parseRetryAfterMs('Wed, 21 Oct 2026 07:28:00 GMT', now)).to.equal(28 * 60 * 1000);
+		expect(parseRetryAfterMs('Wed, 21 Oct 2026 06:00:00 GMT', now)).to.equal(0);
+	});
+
+	it('falls back to 60 seconds for invalid values', () => {
+		expect(parseRetryAfterMs('-5', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('1.5', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('120abc', now)).to.equal(60_000);
+		expect(parseRetryAfterMs('abc', now)).to.equal(60_000);
+	});
+
+	it('caps huge values at the largest timer delay Node supports', () => {
+		expect(parseRetryAfterMs('99999999999', now)).to.equal(2 ** 31 - 1);
+	});
+});

@@ -4,6 +4,7 @@ import type { Response } from 'node-fetch';
 
 import type { PendingPushNotification } from './definition';
 import { logger } from './logger';
+import { parseRetryAfterMs } from './parseRetryAfter';
 import type { NativeNotificationParameters } from './push';
 
 type FCMDataField = Record<string, any>;
@@ -84,15 +85,14 @@ async function fetchWithRetry(url: string, _removeToken: () => void, options: Ex
 		return response;
 	}
 
-	const retryAfter = response.headers.get('retry-after');
-	const retryAfterSeconds = retryAfter ? parseInt(retryAfter, 10) : 60;
 	if ([SENDER_ID_MISMATCH_ERROR_CODE, NOT_FOUND_ERROR_CODE].includes(response.status)) {
 		_removeToken();
 		return response;
 	}
 
 	if (response.status === 429) {
-		await new Promise((resolve) => setTimeout(resolve, retryAfterSeconds * 1000));
+		const waitMs = parseRetryAfterMs(response.headers.get('retry-after'));
+		await new Promise((resolve) => setTimeout(resolve, waitMs));
 		return fetchWithRetry(url, _removeToken, options, retries + 1);
 	}
 
