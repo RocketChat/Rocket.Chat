@@ -71,7 +71,7 @@ describe('Send transcript', () => {
 		});
 		mock.module('@rocket.chat/logger', { exports: { Logger: mockLogger } });
 		mock.module('../callbacks', { exports: { callbacks: { run: sinon.stub() } } });
-		mock.module('../i18n', { exports: { i18n: { t: tStub } } });
+		mock.module('../i18n', { exports: { i18n: { t: tStub, cloneInstance: () => ({ t: tStub }) } } });
 		mock.module('../notifications/email/api', { exports: { send: mailerMock } });
 		mock.module('../../settings', { exports: { settings: { get: settingsMock } } });
 		mock.module('../utils/lib/getTimezone', { exports: { getTimezone: getTimezoneMock } });
@@ -194,6 +194,30 @@ describe('Send transcript', () => {
 				expect(call.args[0].html).not.to.include('This_attachment_is_not_supported');
 			}
 		});
+	});
+
+	it('should not leave a stray brace after a system message', async () => {
+		modelsMock.LivechatRooms.findOneById.resolves({ _id: 'room-id', t: 'l', v: { _id: 'visitor-id', token: 'visitor-token' } });
+		modelsMock.Users.findOneById.resolves({ _id: 'rocket.cat', username: 'rocket.cat' });
+		modelsMock.Messages.findVisibleByRoomIdNotContainingTypesBeforeTs.returns([
+			{
+				_id: 'message-id',
+				rid: 'room-id',
+				t: 'uj',
+				u: { _id: 'visitor-id', username: 'visitor' },
+				msg: '',
+				ts: new Date('2026-01-01T12:00:00Z'),
+			},
+		]);
+		tStub.callsFake((key) => key);
+		getTimezoneMock.returns('UTC');
+
+		await sendTranscript({ rid: 'room-id', token: 'visitor-token', email: 'visitor@example.com' });
+
+		expect(mailerMock.calledOnce).to.be.true;
+		const { html } = mailerMock.firstCall.args[0];
+		expect(html).to.include('User_joined_the_channel');
+		expect(html).not.to.include('}</i>');
 	});
 
 	it('should throw error when visitor not found', async () => {
