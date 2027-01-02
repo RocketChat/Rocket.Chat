@@ -15,6 +15,7 @@ describe('getTopAgents', () => {
 
 		expect(top).toHaveLength(5);
 		expect(top[0]).toEqual({ label: 'Agent 1', value: 2, color: '#1d74f5' });
+		expect(top.map((a) => a.label)).toEqual(['Agent 1', 'Agent 2', 'Agent 3', 'Agent 4', 'Agent 5']);
 		// Original array order must remain unchanged for the table
 		expect(ascending[0].label).toBe('Agent 2');
 		expect(ascending[5].label).toBe('Agent 1');
